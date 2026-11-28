@@ -253,6 +253,24 @@ input,select,textarea{border-radius:2px!important;background:#FAFAFB!important;b
 #cnote{grid-column:1/-1;resize:vertical;min-height:40px;font-family:inherit;padding:9px 10px;font-size:14px}
 .enote{display:block;width:100%;margin-top:6px;resize:vertical;font-family:inherit;font-size:14px;padding:6px 8px;box-sizing:border-box}
 .loading{padding:80px 0;text-align:center;color:var(--mute);font-size:14px;letter-spacing:.02em}
+.chs-map .cmap{display:flex;justify-content:center;flex-wrap:wrap;gap:18px 120px;align-items:center}.chs-map .cmap>.br{min-width:0}
+.chs-map .br{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 22px;align-items:center}.chs-map .br ul{padding-left:0;margin-top:0}.chs-map .br li{position:relative;padding-left:14px}.chs-map .br li::before{content:'';position:absolute;left:3px;top:.62em;width:4px;height:4px;border-radius:50%;background:#B9BDC3}
+.chs-map h4{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;white-space:nowrap}.chs-map h4 .typ{width:8px;height:8px;display:inline-block}
+.chs-map .brc{width:24px;height:100%;color:#C9CCD1;display:block;margin-left:6px}
+.chs-map ul{list-style:none;margin:0;padding:0}.chs-map li:first-child{padding-top:0}.chs-map li:last-child{padding-bottom:0}.chs-map li{font-size:12px;line-height:1.45;padding:2px 0;color:var(--mute)}.chs-map li b{color:var(--ink);font-weight:500;font-size:12.5px;margin-right:7px}
+@media(max-width:700px){.chs-map .cmap{flex-direction:column;align-items:stretch}.chs-map .br{grid-template-columns:96px minmax(0,1fr);gap:0 12px}.chs-map li b{display:block;margin:0}}
+.chs-map .br li.note{padding:0 0 3px;font-size:11px;color:#9AA0A6;letter-spacing:.01em}.chs-map .br li.note::before{display:none}
+.chs-map .br{align-items:center;padding-top:18px}.chs-map .br h4{font-size:15px}
+.chs-map .lst{position:relative}.chs-map .lst .cnt{position:absolute;left:14px;top:-16px;margin:0;font-size:10px;color:#9AA0A6;white-space:nowrap;letter-spacing:.01em}
+.chs-map li{font-size:12.5px}.chs-map li b{font-size:13px}
+@media(min-width:701px){.chs-map{position:relative;padding-top:26px!important;padding-bottom:26px!important}.chs-map>.head{position:absolute;left:0;top:14px;margin:0}}
+.card.chs-map{border-top:0!important}
+input[type=checkbox]{-webkit-appearance:checkbox!important;appearance:auto!important;width:16px!important;height:16px!important;min-height:0!important;padding:0!important;margin:0 6px 0 0;background:revert!important;border:revert!important;border-radius:3px!important;accent-color:#1F2328;flex:none;vertical-align:-3px}
+.chs label{display:inline-flex;align-items:center;padding:5px 11px;border:1px solid var(--line);border-radius:999px;font-size:13px;cursor:pointer;color:var(--mute);background:#fff;user-select:none;line-height:1.3}
+.chs label input{position:absolute;opacity:0;width:1px!important;height:1px!important;pointer-events:none}
+.chs label:has(input:checked){background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+.chs label:has(input:focus-visible){outline:2px solid var(--tan);outline-offset:2px}
+.chs{display:flex;flex-wrap:wrap;gap:6px}
 </style>
 </head>
 <body>
@@ -264,7 +282,7 @@ input,select,textarea{border-radius:2px!important;background:#FAFAFB!important;b
 <script type="module">
 {
 // ---------- 기본 설정 ----------
-const START=new Date(2026,10,30); const NW=52;
+const START=new Date(2026,10,30); const NW=57;
 const MONTHS=(()=>{const r=[];for(let i=0;i<NW;i++){const d=new Date(START.getTime()+(i*7+3)*864e5),k=d.getFullYear()*12+d.getMonth(),l=r[r.length-1];if(l&&l.k===k)l[2]=i;else{const m=[(d.getMonth()+1)+'월',i,i];m.k=k;m.y=d.getFullYear();r.push(m)}}return r})();
 const SPAN=MONTHS[0][0]+'~'+MONTHS[MONTHS.length-1][0];
 const GC={'핵심':'var(--c-core)','기반':'var(--c-base)','콘텐츠':'var(--c-cont)','PR·광고':'var(--c-pr)','행사·체험':'var(--c-evt)'};
@@ -311,6 +329,7 @@ const SEED_DEC=[{id:'n01',cat:'회원권',title:'판매 목표',detail:'1,400구
 const OLD_DEC_IDS=Array.from({length:17},(_,i)=>'d'+String(i).padStart(2,'0'));
 const SEED_TIERS=[{name:'Founders',qty:300,price:'',sold:0,benefit:''},{name:'Standard',qty:800,price:'',sold:0,benefit:''},{name:'Premium',qty:300,price:'',sold:0,benefit:''}];
 const MIG1=t=>{const ren={'숏폼 제작':'인스타 게시글·릴스 제작','숏폼·SNS 업로드':'인스타 게시글·릴스 업로드'};const clear=t.g==='콘텐츠'||t.g==='PR·광고';return {name:ren[t.name]||t.name,cells:clear?{}:t.cells,note:clear?'':(t.note||'')}};
+const nk=s=>String(s||'').replace(/[\s\u200b\ufeff]+/g,'').replace(/[·‧・•ㆍ･]/g,'·');
 const MIG4_DEL=['광고 기획','광고 촬영','광고 편집·입고'];
 const MIG2_REN={'유튜브 롱폼 제작':'유튜브 제작·업로드','인스타 게시글·릴스 제작':'인스타 제작·업로드','숏폼 제작':'인스타 제작·업로드'},MIG2_DEL=['유튜브 롱폼 업로드','인스타 게시글·릴스 업로드','숏폼·SNS 업로드'];
 const SEED_SET={openDate:'',saleDate:'',scenMin:'',scenAgg:'',tiers:SEED_TIERS,memberNote:'5년 보증금형 (사업·공간 레퍼런스 v2 기획안 기준)'};
@@ -491,8 +510,8 @@ function dash(){
    <div class="card"><div class="head"><h2>결정할 것</h2><p class="sub">받은 사람이 체크하면 확정됨으로 옮겨져요</p></div>
     <form class="add" id="addf"><select id="ncat" aria-label="분류">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><input id="nt" placeholder="물어볼 것 (예: 공항광고 게재 기간)" aria-label="제목" required><select id="npri" aria-label="중요도"><option value="0">중요도 없음</option>${PRI.map(([v,l])=>`<option value="${v}">${'!'.repeat(4-v)} ${l}</option>`).join('')}</select><button class="btn">추가</button><textarea id="nd" hidden placeholder="확인해야 할 부분 (선택)" aria-label="확인할 부분"></textarea></form>
     <div class="dtop"><div class="seg dseg" role="tablist">${PL.map(p=>{const n=pend.filter(d=>d.to===p).length;return `<button data-box="${esc(p)}" class="${tabId===p?'on':''}">${esc(who(p))} 확인 대기 ${n}${p===me.id&&n?'<i class="turn">내 차례</i>':''}</button>`}).join('')}</div><div class="seg dsort" aria-label="정렬"><button data-dsort="reg" class="${decSort==='reg'?'on':''}">등록순</button><button data-dsort="pri" class="${decSort==='pri'?'on':''}">중요도순</button></div></div>
-    ${box.length?`<ul class="dec">${(decMore?box:box.slice(0,3)).map(d=>{const canOk=d.to===me.id,canDel=isAdmin()||d.from===me.id,ks=docOf(d.id);return `<li>${canOk?`<input type="checkbox" data-ok="${esc(d.id)}" aria-label="${esc(d.title)} 확인">`:`<span class="wait" title="받은 사람이 확인해야 해요">…</span>`}${editDec===d.id?decForm(d):`<div class="${canEditDec(d)?'editable':''}" ${canEditDec(d)?`data-ed="${esc(d.id)}" title="눌러서 수정"`:''}><div class="t"><span class="tag">${esc(d.cat)}</span>${esc(d.title)}${priUI(d)}${stale(d)?`<span class="old">${Math.floor((Date.now()-d.createdAt)/DAY)}일째 대기</span>`:''}</div>${d.detail?`<div class="d">${esc(d.detail)}</div>`:''}<div class="dir">${esc(who(d.from))} → ${esc(who(d.to))}${ks.map(k=>` · <a href="#docs" data-open="${esc(k.id)}">근거 자료: ${esc(k.title)}</a>`).join('')}</div></div>`}${canDel?`<button class="x" data-del="${esc(d.id)}" aria-label="삭제">삭제</button>`:'<span></span>'}</li>`}).join('')}</ul>${box.length>3?`<button class="more2" id="decMore">${decMore?'접기':`더 보기 (${box.length-3}건)`}</button>`:''}`:`<p class="empty">${esc(who(tabId))} 확인 대기 항목이 없어요.</p>`}
-    <details class="done"${done.length?'':' hidden'}${done.some(d=>d.id===editDec)||doneOpen?' open':''}><summary>확정됨 ${done.length}건</summary><ul class="dec">${done.map(d=>`<li><span aria-hidden="true" style="color:var(--ok);font-weight:700">✓</span>${editDec===d.id?decForm(d):`<div class="${canEditDec(d)?'editable':''}" ${canEditDec(d)?`data-ed="${esc(d.id)}" title="눌러서 수정"`:''}><div class="t"><span class="tag">${esc(d.cat)}</span>${esc(d.title)}</div>${d.detail?`<div class="d">${esc(d.detail)}</div>`:''}<div class="by">${esc(who(d.from))} → ${esc(who(d.to))} · ${esc((d.confirmedBy||'').replace(/^(미디어볼|푸만)/,m=>DISP[m]))}${d.confirmedAt?' · '+md(new Date(d.confirmedAt)):''}</div></div>`}${isAdmin()||d.to===me.id?`<button class="x" data-undo="${esc(d.id)}">되돌리기</button>`:'<span></span>'}</li>`).join('')}</ul></details>
+    ${box.length?`<ul class="dec">${(decMore?box:box.slice(0,3)).map(d=>{const canOk=d.to===me.id,canDel=nameOf(d.from)===me.id,ks=docOf(d.id);return `<li>${canOk?`<input type="checkbox" data-ok="${esc(d.id)}" aria-label="${esc(d.title)} 확인">`:`<span class="wait" title="받은 사람이 확인해야 해요">…</span>`}${editDec===d.id?decForm(d):`<div class="${canEditDec(d)?'editable':''}" ${canEditDec(d)?`data-ed="${esc(d.id)}" title="눌러서 수정"`:''}><div class="t"><span class="tag">${esc(d.cat)}</span>${esc(d.title)}${priUI(d)}${stale(d)?`<span class="old">${Math.floor((Date.now()-d.createdAt)/DAY)}일째 대기</span>`:''}</div>${d.detail?`<div class="d">${esc(d.detail)}</div>`:''}<div class="dir">${esc(who(d.from))} → ${esc(who(d.to))}${ks.map(k=>` · <a href="#docs" data-open="${esc(k.id)}">근거 자료: ${esc(k.title)}</a>`).join('')}</div></div>`}${canDel?`<button class="x" data-del="${esc(d.id)}" aria-label="삭제">삭제</button>`:'<span></span>'}</li>`}).join('')}</ul>${box.length>3?`<button class="more2" id="decMore">${decMore?'접기':`더 보기 (${box.length-3}건)`}</button>`:''}`:`<p class="empty">${esc(who(tabId))} 확인 대기 항목이 없어요.</p>`}
+    <details class="done"${done.length?'':' hidden'}${done.some(d=>d.id===editDec)||doneOpen?' open':''}><summary>확정됨 ${done.length}건</summary><ul class="dec">${done.map(d=>`<li><span aria-hidden="true" style="color:var(--ok);font-weight:700">✓</span>${editDec===d.id?decForm(d):`<div class="${canEditDec(d)?'editable':''}" ${canEditDec(d)?`data-ed="${esc(d.id)}" title="눌러서 수정"`:''}><div class="t"><span class="tag">${esc(d.cat)}</span>${esc(d.title)}</div>${d.detail?`<div class="d">${esc(d.detail)}</div>`:''}<div class="by">${esc(who(d.from))} → ${esc(who(d.to))} · ${esc((d.confirmedBy||'').replace(/^(미디어볼|푸만)/,m=>DISP[m]))}${d.confirmedAt?' · '+md(new Date(d.confirmedAt)):''}</div></div>`}${d.to===me.id||nameOf(d.from)===me.id?`<button class="x" data-undo="${esc(d.id)}">되돌리기</button>`:'<span></span>'}</li>`).join('')}</ul></details>
    </div>
    <div class="card"><div class="head"><h2>${before?'첫 주':'이번 주'} 할 일</h2><p class="sub">${md(wd(w))} ~ ${md(new Date(wd(w).getTime()+6*864e5))}</p></div>
     ${wk.length?`<ul class="week">${wk.slice(0,4).map(t=>`<li><span class="dot" style="background:${GC[t.g]}"></span><span>${esc(t.name)}</span></li>`).join('')}</ul>${wk.length>4?`<a class="more2" href="#plan">외 ${wk.length-4}건 · 간트에서 보기</a>`:''}`:`<p class="empty">이번 주에 걸린 업무가 없어요.</p>`}
@@ -535,7 +554,7 @@ function dash(){
 }
 let doneOpen=false,decBox='',openDoc=null,editDec=null,editCon=null;
 const decForm=d=>`<form class="dedit" data-def="${esc(d.id)}"><div class="r"><select name="cat" aria-label="분류">${CATS.map(c=>`<option${c===d.cat?' selected':''}>${c}</option>`).join('')}</select><input name="title" value="${esc(d.title)}" aria-label="제목" required><select name="pri" aria-label="중요도"><option value="0">중요도 없음</option>${PRI.map(([v,l])=>`<option value="${v}"${priOf(d)===v?' selected':''}>${'!'.repeat(4-v)} ${l}</option>`).join('')}</select></div><textarea name="detail" aria-label="확인할 부분" placeholder="확인해야 할 부분 (선택)">${esc(d.detail||'')}</textarea><div class="acts"><button class="btn">저장</button><button type="button" class="btn ghost" data-cancel>취소</button></div></form>`;
-const canEditDec=d=>isAdmin()||d.from===me.id;
+const canEditDec=d=>nameOf(d.from)===me.id;
 function armDelete(btn,fn){if(btn.dataset.arm){fn();return}btn.dataset.arm=1;btn.textContent='한 번 더 누르면 삭제';btn.style.color='var(--rose)';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.arm;btn.textContent='삭제';btn.style.color=''}},3000)}
 
 // ---------- 기획·예산 ----------
@@ -606,8 +625,9 @@ function mview(){
 function cellEdit(td){
   const t=S.tasks.find(x=>x.id===td.dataset.t),w=+td.dataset.w,v=(t.cells||{})[w];
   if(!t.cost){api.setCell(t.id,w,v===undefined?1:null);return}
+  if(v===undefined){api.setCell(t.id,w,0);return}
   const root=document.getElementById('popRoot'),r=td.getBoundingClientRect();
-  root.innerHTML=`<div class="pop" role="dialog" aria-label="금액 입력"><p>${esc(t.name)} · ${md(wd(w))} 주</p><input id="pv" inputmode="numeric" placeholder="금액 (만원)" value="${v!==undefined&&+v>0?esc(v):''}" aria-label="금액(만원)"><div class="acts"><button class="btn" id="pok">저장</button>${v!==undefined?'<button class="btn ghost" id="pdel">일정 빼기</button>':''}<button class="btn ghost" id="pno">취소</button></div></div>`;
+  root.innerHTML=`<div class="pop" role="dialog" aria-label="금액 입력"><p>${esc(t.name)} · ${md(wd(w))} 주</p><input id="pv" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="금액 (만원)" value="${v!==undefined&&+v>0?esc(v):''}" aria-label="금액(만원)"><div class="acts"><button class="btn" id="pok">저장</button>${v!==undefined?'<button class="btn ghost" id="pdel">일정 빼기</button>':''}<button class="btn ghost" id="pno">취소</button></div></div>`;
   const p=root.firstChild;const x=Math.min(r.left,innerWidth-246),y=r.bottom+6+150>innerHeight?r.top-150:r.bottom+6;p.style.left=Math.max(8,x)+'px';p.style.top=Math.max(8,y)+'px';
   const inp=p.querySelector('#pv');inp.focus();
   const close=()=>{root.innerHTML='';document.removeEventListener('keydown',esck)};
@@ -641,6 +661,16 @@ function content(){
      ${isAdmin()?`<td style="text-align:right"><button class="x" data-cdel="${esc(c.id)}">삭제</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:`<p class="empty">조건에 맞는 콘텐츠가 없어요.</p>`)
    :`<div class="board">${CHANNELS.filter(t=>!flt.ch||t===flt.ch).map(t=>{const cs=list.filter(c=>c.channels.includes(t));return `<div class="col"><h3><i class="typ" style="background:${CC[t]}"></i>${t} <span>${cs.length}</span></h3>${cs.map(c=>`<div class="kc${isAdmin()?' editable':''}"${isAdmin()?` data-kced="${esc(c.id)}" title="눌러서 수정"`:''}><span class="fmt">${esc(c.format)}${c.channels.length>1?' · '+c.channels.filter(x=>x!==t).map(esc).join('·')+' 함께':''}</span><b>${esc(c.title)}</b>${c.note?`<small class="cnote">${esc(c.note)}</small>`:''}<div class="meta"><span class="chip st-${esc(c.status)}">${esc(c.status)}</span>${dueHtml(c.due,c.status)}</div></div>`).join('')||'<p class="empty" style="padding:4px">없음</p>'}</div>`}).join('')}</div>`;
   shell('content',`
+<section class="card chs-map"><div class="head"><h2>채널 운영 방향</h2></div>
+   <div class="cmap">
+    <div class="br"><h4><i class="typ" style="background:#C4614F"></i>유튜브</h4><div class="lst"><p class="cnt">재생목록으로 분리</p><ul>
+     <li><b>브랜드 필름</b>공식 영상, 콘셉트, 분위기</li>
+     <li><b>푸만 짓는 중</b>날것의 공사 현장, 우리의 고민, 가치관</li>
+     <li><b>애월 산책</b>반려동물과 함께 가는 제주 정보</li></ul></div></div>
+    <div class="br"><h4><i class="typ" style="background:#8C6A9E"></i>인스타그램</h4><div class="lst"><p class="cnt">별개의 프로필로 운영</p><ul>
+     <li><b>메인 계정</b>디지털 카탈로그, 렌더, 자재 디테일, 멤버십 공지, 공식 발표</li>
+     <li><b>서브 계정</b>캐주얼한 피드, 짓는 과정, 고민</li></ul></div></div>
+   </div></section>
   ${isAdmin()?`<div class="card"><div class="head"><h2>새 콘텐츠 추가</h2></div><form class="cadd" id="cf">
     <input id="ct" placeholder="제목" aria-label="제목" required><div class="chs" role="group" aria-label="채널">${CHANNELS.map((c,i)=>`<label><input type="checkbox" value="${c}"${i===0?' checked':''}>${c}</label>`).join('')}</div><select id="cfm" aria-label="형식">${FORMATS.map(t=>`<option>${t}</option>`).join('')}</select>
     <select id="cst" aria-label="진행상황">${STATUS.map(s=>`<option>${s}</option>`).join('')}</select><input id="cdue" type="date" aria-label="예정일">
@@ -672,7 +702,7 @@ let docQ='',upMode='md',editing=false,lboxOpen=false;
 const htmlDoc=b=>{const inj='<base target="_blank"><script>(function(){function s(){parent.postMessage({pumanH:Math.max(document.documentElement.scrollHeight,document.body?document.body.scrollHeight:0)},"*")}addEventListener("load",s);addEventListener("resize",s);setTimeout(s,300);setTimeout(s,1500)})()<\/script>';return /<head[^>]*>/i.test(b)?b.replace(/<head[^>]*>/i,m=>m+inj):inj+b};
 addEventListener('message',e=>{const f=document.getElementById('hview');if(f&&e.source===f.contentWindow&&e.data&&typeof e.data.pumanH==='number'){f.style.height=Math.min(Math.max(e.data.pumanH+8,300),20000)+'px'}});
 const linksOf=k=>Array.isArray(k.links)?k.links:(k.link?[k.link]:[]);
-const decChecks=(list,sel,cls)=>{const groups=ORGS().map(o=>{const its=list.filter(d=>d.to===o&&(d.status!=='confirmed'||sel.includes(d.id)));return its.length?`<div class="lgrp"><span class="lgh">${esc(o)} 확인 대기</span>${its.map(d=>`<label class="lrow"><input type="checkbox" class="${cls}" value="${esc(d.id)}"${sel.includes(d.id)?' checked':''}><span class="tag">${esc(d.cat)}</span>${esc(d.title)}</label>`).join('')}</div>`:''}).join('');return groups||'<p class="sub" style="margin:0">연결할 결정 항목이 없어요.</p>'};
+const decChecks=(list,sel,cls)=>{const groups=ORGS().map(o=>{const its=list.filter(d=>d.to===o&&(d.status!=='confirmed'||sel.includes(d.id)));return its.length?`<div class="lgrp"><span class="lgh">${esc(who(o))} 확인 대기</span>${its.map(d=>`<label class="lrow"><input type="checkbox" class="${cls}" value="${esc(d.id)}"${sel.includes(d.id)?' checked':''}><span class="tag">${esc(d.cat)}</span>${esc(d.title)}</label>`).join('')}</div>`:''}).join('');return groups||'<p class="sub" style="margin:0">연결할 결정 항목이 없어요.</p>'};
 const decOpts=(list,sel)=>ORGS().map(o=>{const its=list.filter(d=>d.to===o&&(d.status!=='confirmed'||d.id===sel));return its.length?`<optgroup label="${esc(o)} 확인 대기">${its.map(d=>`<option value="${esc(d.id)}"${d.id===sel?' selected':''}>[${esc(d.cat)}] ${esc(d.title)}</option>`).join('')}</optgroup>`:''}).join('');
 function docs(){
   const all=(S.docs||[]).slice().sort((a,b)=>b.createdAt-a.createdAt);
@@ -680,7 +710,7 @@ function docs(){
   if(!openDoc||!all.find(k=>k.id===openDoc))openDoc=list[0]?.id||null;
   const cur=all.find(k=>k.id===openDoc);
   const D=S.decisions.map(normD).filter(d=>d.status!=='confirmed');
-  const canEd=k=>isAdmin()||nameOf(k.from)===me.id;
+  const canEd=k=>nameOf(k.from)===me.id;
   const dt=ms=>{const d=new Date(ms);return `${String(d.getFullYear()).slice(2)}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`};
   shell('docs',`
   <div class="card"><div class="head"><h2>자료 올리기</h2><p class="sub">md·HTML 파일을 올리거나, 카톡·메모 내용을 붙여넣어 바로 쓸 수 있어요</p></div>
@@ -694,7 +724,7 @@ function docs(){
   <section class="docs">
    <div class="card dlist"><input id="kq" placeholder="자료 검색" value="${esc(docQ)}" aria-label="자료 검색">
     ${list.length?list.map(k=>{const ln=S.decisions.find(d=>linksOf(k).includes(d.id));return `<button class="ditem${k.id===openDoc?' on':''}" data-k="${esc(k.id)}"><span class="tag">${esc(k.cat)}</span><b>${esc(k.title)}</b><span class="sub">${dt(k.createdAt)}${k.from?' · '+esc(who(k.from)):''}${ln?' · 결정: '+esc(ln.title)+(linksOf(k).length>1?' 외 '+(linksOf(k).length-1):''):''}</span></button>`}).join(''):'<p class="empty">아직 올린 자료가 없어요.</p>'}</div>
-   <article class="card dview">${cur?`<div class="dhead"><div><span class="tag">${esc(cur.cat)}</span><span class="sub">${dt(cur.createdAt)}${cur.from?' · '+esc(who(cur.from))+' 올림':''}</span></div>${canEd(cur)?`<div class="dact">${cur.kind==='html'?'<button class="x" id="kfull">크게 보기</button>':`<button class="x" id="kedit">${editing?'취소':'수정'}</button>`}<button class="x" id="kdel">삭제</button></div>`:''}</div>${editing&&canEd(cur)?`<form id="kef" class="kedit"><input id="ket" value="${esc(cur.title)}" aria-label="제목" required><textarea id="keb" aria-label="내용">${esc(cur.body)}</textarea><button class="btn">저장</button></form>`:`${(()=>{const ls=linksOf(cur).map(id=>S.decisions.find(d=>d.id===id)).filter(Boolean);return (ls.length?`<p class="linked">연결된 결정 · ${ls.map(d=>`<b>${esc(d.title)}</b>`).join(' · ')}</p>`:'')+(canEd(cur)&&!editing?`<details class="lbox"><summary>결정 항목 연결하기</summary>${decChecks(S.decisions.map(normD),linksOf(cur),'kl2')}</details>`:'')})()}${cur.kind==='html'?'<iframe class="hview" id="hview" title="HTML 자료" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>':`<div class="mdv">${cur.kind==='text'?`<h1>${esc(cur.title)}</h1>`:''}${mdHtml(cur.body,cur.kind==='text')}</div>`}`}`:'<p class="empty">왼쪽에서 자료를 골라주세요.</p>'}</article>
+   <article class="card dview">${cur?`<div class="dhead"><div><span class="tag">${esc(cur.cat)}</span><span class="sub">${dt(cur.createdAt)}${cur.from?' · '+esc(who(cur.from))+' 올림':''}</span></div><div class="dact">${cur.kind==='html'?'<button class="x" id="kfull">크게 보기</button>':''}${canEd(cur)&&cur.kind!=='html'?`<button class="x" id="kedit">${editing?'취소':'수정'}</button>`:''}${canEd(cur)?'<button class="x" id="kdel">삭제</button>':''}</div></div>${editing&&canEd(cur)?`<form id="kef" class="kedit"><input id="ket" value="${esc(cur.title)}" aria-label="제목" required><textarea id="keb" aria-label="내용">${esc(cur.body)}</textarea><button class="btn">저장</button></form>`:`${(()=>{const ls=linksOf(cur).map(id=>S.decisions.find(d=>d.id===id)).filter(Boolean);return (ls.length?`<p class="linked">연결된 결정 · ${ls.map(d=>`<b>${esc(d.title)}</b>`).join(' · ')}</p>`:'')+(canEd(cur)&&!editing?`<details class="lbox"><summary>결정 항목 연결하기</summary>${decChecks(S.decisions.map(normD),linksOf(cur),'kl2')}</details>`:'')})()}${cur.kind==='html'?'<iframe class="hview" id="hview" title="HTML 자료" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>':`<div class="mdv">${cur.kind==='text'?`<h1>${esc(cur.title)}</h1>`:''}${mdHtml(cur.body,cur.kind==='text')}</div>`}`}`:'<p class="empty">왼쪽에서 자료를 골라주세요.</p>'}</article>
   </section>`);
   let fileText='',fileName='';
   app.querySelectorAll('[data-up]').forEach(x=>x.onclick=()=>{upMode=x.dataset.up;draw()});
