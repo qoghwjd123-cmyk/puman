@@ -271,6 +271,7 @@ input[type=checkbox]{-webkit-appearance:checkbox!important;appearance:auto!impor
 .chs label:has(input:checked){background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
 .chs label:has(input:focus-visible){outline:2px solid var(--tan);outline-offset:2px}
 .chs{display:flex;flex-wrap:wrap;gap:6px}
+.mtier .tsq{display:inline-block;width:9px;height:9px;margin-right:8px;vertical-align:0}
 </style>
 </head>
 <body>
@@ -523,8 +524,8 @@ function dash(){
   <section class="row3c">
    <div class="card"><div class="head"><h2>회원권 판매</h2><a class="more" href="#member">회원권 탭</a></div>
     <div class="msale"><b>${fmt(ts)}</b><span> / ${fmt(tq)} 구좌</span><em>${saleOn?Math.round(ts/tq*100)+'%':'판매 시작 전'}</em></div>
-    <div class="mbar">${TT.map(t=>`<i style="width:${(+t.qty||0)/tq*100}%"><b style="width:${t.qty?(+t.sold||0)/t.qty*100:0}%"></b></i>`).join('')}</div>
-    <ul class="mtier">${TT.map(t=>`<li><span>${esc(t.name)}</span><b>${fmt(+t.sold||0)} / ${fmt(t.qty)}</b></li>`).join('')}</ul>
+    <div class="mbar">${TT.map(t=>`<i style="width:${(+t.qty||0)/tq*100}%"><b style="width:${t.qty?(+t.sold||0)/t.qty*100:0}%;background:${({Founders:'var(--c-core)',Standard:'var(--c-pr)',Premium:'var(--c-base)'})[t.name]||'var(--sea)'}"></b></i>`).join('')}</div>
+    <ul class="mtier">${TT.map(t=>`<li><span><i class="tsq" style="background:${({Founders:'var(--c-core)',Standard:'var(--c-pr)',Premium:'var(--c-base)'})[t.name]||'var(--sea)'}"></i>${esc(t.name)}</span><b>${fmt(+t.sold||0)} / ${fmt(t.qty)}</b></li>`).join('')}</ul>
    </div>
    <div class="card"><div class="head"><h2>${before?'첫 주':'이번 주'} 콘텐츠</h2><a class="more" href="#content">콘텐츠 탭</a></div>
     ${cw.length?`<ul class="clist">${cw.map(c=>`<li><span class="due">${md(new Date(c.due+'T00:00:00'))}</span><span class="ct">${esc(c.title)}<small>${c.channels.map(esc).join('·')} · ${esc(c.format||'')}</small></span><span class="stt s${STATUS.indexOf(c.status)}">${esc(c.status)}</span></li>`).join('')}</ul>`:`<p class="empty">이번 주 마감인 콘텐츠가 없어요.</p>`}
