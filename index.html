@@ -402,6 +402,31 @@ table.tg tr.gh .car{display:inline-block;width:16px;color:var(--mute);font-size:
 table.tg tr.gh small{font-weight:400;color:var(--mute);font-size:12px;margin-left:10px}
 table.tg tr.gh td{padding-top:14px;padding-bottom:14px}
 table.tg td.tn{padding-left:42px}
+
+.ms-today{position:absolute;bottom:34px;width:26px;height:18px;margin-left:-13px;border-radius:0;background:none!important;color:var(--ink);line-height:0}
+.ms-today svg{display:block}
+.ms-pt.key .ms-house,.ms-pt.key.rt .ms-house{position:absolute;left:-10px;right:auto;bottom:calc(var(--lv)*34px + 28px);color:var(--tan);line-height:0;display:block}
+.ms-pt.key span.ms-lab{right:18px;bottom:calc(var(--lv)*34px + 30px)}
+.ms-pt.key i{height:calc(var(--lv)*34px + 30px)}
+@media(max-width:760px){.ms-pt.key .ms-house,.ms-pt.key.rt .ms-house{bottom:calc(var(--lv)*36px + 28px)}.ms-pt.key span.ms-lab{bottom:calc(var(--lv)*36px + 30px)}.ms-pt.key i{height:calc(var(--lv)*36px + 30px)}}
+
+/* 마일스톤: 막대 없이 집 아이콘, 크기로 구분 */
+.ms-pt i{display:none!important}
+.ms-pt{--hs:16px}
+.ms-pt.g-pre{--hs:22px;z-index:3}
+.ms-pt.key{--hs:30px}
+.ms-pt .ms-house,.ms-pt.rt .ms-house,.ms-pt.key .ms-house,.ms-pt.key.rt .ms-house{position:absolute;left:calc(var(--hs) / -2);right:auto;bottom:0;width:var(--hs);height:calc(var(--hs) * .86);color:var(--ink);line-height:0;display:block}
+.ms-pt.key .ms-house,.ms-pt.key.rt .ms-house{color:var(--tan)!important;z-index:1}
+.ms-pt .ms-house svg{width:100%;height:100%;display:block}
+.ms-pt span.ms-lab,.ms-pt.rt span.ms-lab,.ms-pt.key span.ms-lab{bottom:calc(var(--hs) * .86 + 6px + var(--lv) * 30px);left:calc(var(--hs) / -2)}
+.ms-pt.rt span.ms-lab,.ms-pt.key.rt span.ms-lab{left:auto;right:calc(var(--hs) / -2)}
+.ms-today{bottom:33px!important;width:auto!important;height:auto!important;margin-left:-11px!important;font-size:20px;line-height:1!important}
+@media(max-width:760px){.ms-pt span.ms-lab,.ms-pt.rt span.ms-lab,.ms-pt.key span.ms-lab{bottom:calc(var(--hs) * .86 + 6px + var(--lv) * 34px)}}
+
+.ms{height:150px!important}
+.ms-today{transform:scaleX(-1);margin-left:-12px!important;font-size:22px;bottom:32px!important}
+.ms-pt span.ms-lab,.ms-pt.rt span.ms-lab,.ms-pt.key span.ms-lab{bottom:calc(var(--hs) * .86 + 4px + var(--lv) * 40px)!important}
+@media(max-width:760px){.ms{height:190px!important}.ms-pt.g-pre{--lv:1!important}.ms-pt.key{--lv:2!important}}
 </style>
 </head>
 <body>
@@ -412,7 +437,7 @@ table.tg td.tn{padding-left:42px}
 <script src="firebase-config.js" onerror="window.PUMAN_CONFIG=window.PUMAN_CONFIG||null"></script>
 <script type="module">
 // 새 버전 자동 반영: 창을 다시 볼 때와 5분마다 version.json을 확인해 바뀌었으면 새로 불러온다 (입력 중이면 미룸)
-const APP_V='202611291812';
+const APP_V='202611291825';
 (()=>{if(!/^https?:$/.test(location.protocol))return;let busy=false;
   const editing=()=>{const a=document.activeElement;return !!(document.querySelector('#popRoot .pop')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'))};
   const check=async()=>{if(busy||document.hidden)return;busy=true;try{
@@ -464,9 +489,9 @@ function flagBar(){
   const X=d=>((d.getTime()-a.getTime())/(b.getTime()-a.getTime())*100);
   const ticks=[];for(let d=new Date(a);d<=b;d=new Date(d.getFullYear(),d.getMonth()+1,1))ticks.push(new Date(d));
   let fb=0;
-  return `<div class="ms"><div class="ms-axis"></div>${ticks.map((d,i)=>`<span class="ms-tick${i%2?' minor':''}" style="left:${X(d)}%"><i></i>${i%2?'':`<em>${d.getMonth()+1}월${d.getMonth()===0||i===0?` <small>${String(d.getFullYear()).slice(2)}</small>`:''}</em>`}</span>`).join('')}<span class="ms-today" style="left:${X(now)}%" title="오늘"></span>
+  return `<div class="ms"><div class="ms-axis"></div>${ticks.map((d,i)=>`<span class="ms-tick${i%2?' minor':''}" style="left:${X(d)}%"><i></i>${i%2?'':`<em>${d.getMonth()+1}월${d.getMonth()===0||i===0?` <small>${String(d.getFullYear()).slice(2)}</small>`:''}</em>`}</span>`).join('')}<span class="ms-today" style="left:${X(now)}%" title="오늘 ${md(now)}">🐕</span>
   ${gs.map((x,i)=>{const p=!x.dt?(40+20*fb++):X(x.dt),dn=gateDone(x.g),tn=x.g.crit.length,d=!x.dt?null:Math.ceil((x.dt.getTime()-now.getTime())/864e5);
-    return `<a class="ms-pt${x.g.k==='open'?' key':''}${p>66?' rt':''}${dn===tn?' done':''}" href="#gate-${x.g.k}" data-gate="${x.g.k}" style="left:${p}%;--lv:${i}"><i></i><span><b>${dn===tn?'✓ ':''}${esc(x.g.n)}</b><small>${!x.dt?'날짜 미정':md(x.dt)+' · '+(d>0?'D-'+d:d===0?'D-DAY':'D+'+(-d))} · 준비 ${dn}/${tn}</small></span></a>`}).join('')}</div>`;
+    return `<a class="ms-pt g-${x.g.k}${x.g.k==='open'?' key':''}${p>66?' rt':''}${dn===tn?' done':''}" href="#gate-${x.g.k}" data-gate="${x.g.k}" style="left:${p}%;--lv:${x.g.k==='open'?1:0}"><span class="ms-house"><svg viewBox="0 0 22 19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5V18h15V8.5" fill="var(--bg,#fff)"/><path d="M1.5 9.5L11 2l9.5 7.5"/><path d="M8.5 18v-4.2a2.5 2.5 0 0 1 5 0V18"/></svg></span><span class="ms-lab"><b>${dn===tn?'✓ ':''}${esc(x.g.n)}</b><small>${!x.dt?'날짜 미정':md(x.dt)+' · '+(d>0?'D-'+d:d===0?'D-DAY':'D+'+(-d))} · 준비 ${dn}/${tn}</small></span></a>`}).join('')}</div>`;
 }
 
 // mig6: 기반 줄도 금액을 받도록 전환. 일정 표시용으로 들어있던 1은 0(일정만)으로 바꾼다
