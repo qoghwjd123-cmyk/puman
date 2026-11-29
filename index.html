@@ -313,9 +313,7 @@ input[type=checkbox]{-webkit-appearance:checkbox!important;appearance:auto!impor
 .rm-grid.c4 {}
 .rm-hd{font-size:11.5px;color:var(--mute);text-align:center;padding-bottom:2px}
 .rm-lane{font-size:13px;font-weight:700;display:flex;align-items:center}
-.rm-lane.hot{color:var(--tan)}
 .rm-c{border:1px solid var(--line);padding:9px 10px;min-height:52px;display:flex;align-items:center;background:#fff}
-.rm-c.hot{border:2px solid var(--tan);background:#FBF6EF}
 .rm-it{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4;cursor:pointer}
 .rm-it input{margin-top:2px;flex:none;appearance:auto;-webkit-appearance:checkbox;width:15px;height:15px}
 .rm-it.on span{color:var(--mute);text-decoration:line-through}
@@ -363,6 +361,12 @@ ul.dlast .by{font-size:12px;color:var(--ok,#4E7A55);margin-top:2px}
 .dsplit .dr .done summary{font-size:12.5px;font-weight:500;color:var(--mute)}
 @media(max-width:760px){.dsplit{grid-template-columns:1fr;gap:28px 0}.dsplit .dr{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:18px}}
 .dsplit .sh{border-top:0!important;padding-top:0!important;margin-top:14px!important}
+
+/* 상단 메뉴 간격 · 첫 섹션 띄우기 */
+@media(min-width:761px){header nav{gap:40px!important}header .brand{margin-right:24px}}
+#app>header{margin-bottom:28px}
+@media(max-width:760px){#app>header{margin-bottom:18px}}
+nav a.on,nav .on{color:var(--tan)!important;border-bottom-color:var(--tan)!important}
 </style>
 </head>
 <body>
@@ -373,7 +377,7 @@ ul.dlast .by{font-size:12px;color:var(--ok,#4E7A55);margin-top:2px}
 <script src="firebase-config.js" onerror="window.PUMAN_CONFIG=window.PUMAN_CONFIG||null"></script>
 <script type="module">
 // 새 버전 자동 반영: 창을 다시 볼 때와 5분마다 version.json을 확인해 바뀌었으면 새로 불러온다 (입력 중이면 미룸)
-const APP_V='202611291758';
+const APP_V='202611291802';
 (()=>{if(!/^https?:$/.test(location.protocol))return;let busy=false;
   const editing=()=>{const a=document.activeElement;return !!(document.querySelector('#popRoot .pop')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'))};
   const check=async()=>{if(busy||document.hidden)return;busy=true;try{
@@ -964,12 +968,12 @@ function member(){
 // ---------- 시작 ----------
 function roadmap(){
   const cell=it=>it?`<div class="rm-w"><label class="rm-it${rmOn(it[0])?' on':''}"><input type="checkbox" data-rm="${it[0]}"${rmOn(it[0])?' checked':''}${isAdmin()?'':' disabled'}><span>${esc(it[1])}</span></label>${/^b/.test(it[0])?'<a class="rm-go" href="#content">홍보 탭 ›</a>':''}</div>`:`<span class="rm-none">—</span>`;
-  const gate=g=>{const dt=gateDate(g),dn=gateDone(g),tn=g.crit.length;return `<div class="rm-gate${dn===tn?' done':''}" id="gate-${g.k}"><div class="rg-h"><b>▶ ${esc(g.n)}</b><small>${!dt?'날짜 미정':md(dt)+(g.k==='pre'?' 주':'')} · 준비 ${dn}/${tn}</small></div><div class="rg-bar"><i style="width:${dn/tn*100}%"></i></div>${g.crit.map(cell).join('')}<p class="rg-n">하나라도 빠지면 미루는 게 맞아요</p></div>`};
+  const gate=g=>{const dt=gateDate(g),dn=gateDone(g),tn=g.crit.length;return `<div class="rm-gate${dn===tn?' done':''}" id="gate-${g.k}"><div class="rg-h"><b>▶ ${esc(g.n)}</b><small>${!dt?'날짜 미정':md(dt)+(g.k==='pre'?' 주':'')} · 준비 ${dn}/${tn}</small></div><div class="rg-bar"><i style="width:${dn/tn*100}%"></i></div>${g.crit.map(cell).join('')}</div>`};
   const grid=(def,gates)=>`<div class="rm-grid ${gates.length>1?'post':'pre'}"><div class="rm-hd"></div>${def.cols.map(c=>`<div class="rm-hd">${c}</div>`).join('')}${gates.map(()=>'<div class="rm-hd"></div>').join('')}
     ${RM_LANES.map(([k,n],li)=>`<div class="rm-lane${k==='legal'?' hot':''}">${n}</div>${def.items[k].map(it=>`<div class="rm-c${k==='legal'?' hot':''}">${cell(it)}</div>`).join('')}`).join('')}${gates.map((g,gi)=>`<div class="rm-gc" style="grid-column:${def.cols.length+2+gi};grid-row:2 / span 4">${gate(g)}</div>`).join('')}</div>`;
   shell('roadmap',`
   <section class="card"><div class="head"><h2>마일스톤</h2><p class="sub">판매 시작·오픈은 홈의 D-day 날짜, 프리오픈은 일정 탭 간트에서 가져와요. 날짜를 바꾸면 여기도 같이 움직여요.</p></div>${flagBar()}</section>
-  <section class="card"><div class="head"><h2>회원권 판매 시작까지</h2><p class="sub">네 갈래가 나란히 가요. 진한 줄(상품·법률)이 가장 위험한 고리라 판매 시작 시점을 정해요.</p></div>${grid(RM_PRE,[RM_GATES[0]])}</section>
+  <section class="card"><div class="head"><h2>회원권 판매 시작까지</h2><p class="sub">네 갈래가 나란히 가요. 상품·법률 줄이 가장 늦어질 위험이 커서, 이 줄이 판매 시작 시점을 정해요.</p></div>${grid(RM_PRE,[RM_GATES[0]])}</section>
   <section class="card"><div class="head"><h2>판매 시작 이후 → 오픈</h2><p class="sub">공항광고는 계약이 오래 걸려 판매 중에 미리 계약하고, 그 전에 광고 메시지(회원권/오픈)를 정해요.</p></div>${grid(RM_POST,[RM_GATES[1],RM_GATES[2]])}</section>`);
   app.querySelectorAll('[data-rm]').forEach(e=>e.onchange=()=>api.setSettings({rm:{...(S.settings.rm||{}),[e.dataset.rm]:e.checked}}));
   if(window.__gate){const g=app.querySelector('#gate-'+window.__gate);window.__gate=null;if(g)setTimeout(()=>{g.scrollIntoView({block:'center'});g.classList.add('flash');setTimeout(()=>g.classList.remove('flash'),2200)},60)}
