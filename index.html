@@ -435,13 +435,24 @@ async function fireApi(){
       const onErr=e=>{loadErr=e&&e.code==='permission-denied'?'권한 오류: 이 계정으로는 데이터를 읽을 수 없어요. 보안 규칙의 명단을 확인해 주세요.':'데이터를 불러오지 못했어요. ('+((e&&e.code)||'오류')+')';draw()};
       const runMig5=()=>{if(!(settingsLoaded&&decLoaded&&!S.settings.mig5&&isAdmin()&&!window.__mig5))return;window.__mig5=true;const bt=F.writeBatch(db);S.decisions.forEach(d=>{if(OLD_DEC_IDS.includes(d.id))bt.delete(F.doc(db,'decisions',d.id))});const toId=me.id==='푸만'?'미디어볼':'푸만';SEED_DEC.forEach(d=>{if(!S.decisions.some(x=>x.id===d.id)){const{id,...r}=d;bt.set(F.doc(db,'decisions',id),{...r,createdAt:Date.now(),from:me.id,to:toId})}});bt.set(F.doc(db,'settings','main'),{mig5:true},{merge:true});bt.commit().catch(e=>{window.__mig5=false;console.error(e)})};
       const runMig6=()=>{if(!(settingsLoaded&&tasksLoaded&&S.tasks.length&&!S.settings.mig6&&window.__isOwner&&!window.__mig6))return;window.__mig6=true;const bt=F.writeBatch(db);S.tasks.forEach(t=>{const m=MIG6(t);if(m)bt.update(F.doc(db,'tasks',t.id),m)});bt.set(F.doc(db,'settings','main'),{mig6:true},{merge:true});bt.commit().catch(e=>{window.__mig6=false;console.error(e)})};
-      F.onSnapshot(F.doc(db,'settings','main'),s=>{rawSet=s.data()||{};S.settings={...SEED_SET,...rawSet};settingsLoaded=true;runMig5();runMig6();draw()},onErr);
+      // 자동 스냅샷: 소유자 계정으로 열었을 때 마지막 백업이 3일 넘었으면 전체를 backups/{시각}/items 에 복사 (화면 표시 없음)
+      const runBackup=async()=>{try{
+        if(!(window.__isOwner&&settingsLoaded&&tasksLoaded&&decLoaded&&window.__docsL&&window.__conL&&S.tasks.length&&!window.__bk))return;
+        if(Date.now()-(+rawSet.lastBackup||0)<3*24*3600*1000)return;window.__bk=true;
+        const stamp=new Date(Date.now()+9*3600*1000).toISOString().slice(0,16).replace(/[-:T]/g,'');
+        const items=[['settings','main',rawSet],...S.tasks.map(t=>['tasks',t.id,t]),...S.decisions.map(d=>['decisions',d.id,d]),...S.contents.map(x=>['contents',x.id,x]),...S.docs.map(x=>['docs',x.id,x])];
+        const clean=o=>{const{id,...r}=o||{};return JSON.parse(JSON.stringify(r))};
+        for(let i=0;i<items.length;i+=400){const bt=F.writeBatch(db);items.slice(i,i+400).forEach(([cl,id,d])=>bt.set(F.doc(db,'backups',stamp,'items',cl+'__'+id),{coll:cl,id,data:clean(d)}));await bt.commit()}
+        await F.setDoc(F.doc(db,'backups',stamp),{at:Date.now(),by:me.id,counts:{tasks:S.tasks.length,decisions:S.decisions.length,contents:S.contents.length,docs:S.docs.length}});
+        await F.setDoc(F.doc(db,'settings','main'),{lastBackup:Date.now()},{merge:true});
+      }catch(e){console.warn('backup skipped',e&&e.code)}};
+      F.onSnapshot(F.doc(db,'settings','main'),s=>{rawSet=s.data()||{};S.settings={...SEED_SET,...rawSet};settingsLoaded=true;runMig5();runMig6();runBackup();draw()},onErr);
       F.onSnapshot(c('decisions'),q=>{S.decisions=q.docs.map(d=>({id:d.id,...d.data()}));
-        decLoaded=true;runMig5();
+        decLoaded=true;runMig5();runBackup();
         draw()},onErr);
-      F.onSnapshot(c('docs'),q=>{S.docs=q.docs.map(d=>({id:d.id,...d.data()}));draw()},onErr);
-      F.onSnapshot(c('contents'),q=>{S.contents=q.docs.map(d=>({id:d.id,...d.data()}));draw()},onErr);
-      F.onSnapshot(c('tasks'),q=>{tasksLoaded=true;S.tasks=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.order-b.order);runMig6();
+      F.onSnapshot(c('docs'),q=>{S.docs=q.docs.map(d=>({id:d.id,...d.data()}));window.__docsL=true;runBackup();draw()},onErr);
+      F.onSnapshot(c('contents'),q=>{S.contents=q.docs.map(d=>({id:d.id,...d.data()}));window.__conL=true;runBackup();draw()},onErr);
+      F.onSnapshot(c('tasks'),q=>{tasksLoaded=true;S.tasks=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.order-b.order);runMig6();runBackup();
         if(me.role==='admin'){S.tasks.filter(t=>t.name==='기획·운영 (미디어볼 월 고정)').forEach(t=>F.updateDoc(F.doc(db,'tasks',t.id),{name:'기획·운영'}));
           if(S.tasks.length&&settingsLoaded&&!S.settings.mig4&&isAdmin()){S.tasks.forEach(t=>{if(MIG4_DEL.includes(t.name))F.deleteDoc(F.doc(db,'tasks',t.id))});S.settings.mig4=true;F.setDoc(F.doc(db,'settings','main'),{mig4:true},{merge:true})}
           if(S.tasks.length&&settingsLoaded&&!S.settings.mig3){if(!S.tasks.some(t=>t.name==='콘텐츠 기획')){const{id,...r}=PLAN_TASK;F.setDoc(F.doc(db,'tasks',id),r)}F.setDoc(F.doc(db,'settings','main'),{mig3:true},{merge:true})}
