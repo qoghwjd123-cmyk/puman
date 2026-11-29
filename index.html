@@ -273,6 +273,14 @@ input[type=checkbox]{-webkit-appearance:checkbox!important;appearance:auto!impor
 .chs{display:flex;flex-wrap:wrap;gap:6px}
 .mtier .tsq{display:inline-block;width:9px;height:9px;margin-right:8px;vertical-align:0}
 .vlog summary{cursor:pointer;font-weight:700;font-size:14px;list-style:none}.vlog summary::-webkit-details-marker{display:none}.vlog summary .sub{font-weight:400;margin-left:6px}.vl{list-style:none;margin:10px 0 0;padding:0}.vl li{display:grid;grid-template-columns:96px 70px auto;gap:8px;font-size:13px;padding:6px 0;border-top:1px solid var(--line)}.vl li span{color:var(--mute);font-variant-numeric:tabular-nums}.vl li em{font-style:normal;color:var(--mute)}
+
+.g td.c.pp{position:relative;background-image:repeating-linear-gradient(135deg,transparent 0 4px,rgba(0,0,0,.05) 4px 6px);outline:1.5px dashed var(--gc);outline-offset:-3px;color:var(--ink);font-weight:600}
+.g td.c.pp.theirs::after{content:'';position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--tan)}
+.g td.c.pp.pdel{text-decoration:line-through;color:var(--mute)}
+.pinfo{font-size:13.5px;margin:2px 0 10px}.pinfo b{margin-right:6px}.pinfo span{display:block;font-size:12px;color:var(--mute);margin-top:3px}
+.pbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 32px;margin:0 0 16px;padding:12px 14px;border:1px solid var(--line);background:#FCFAF7}
+.pbox h4{margin:0 0 6px;font-size:13px}.pbox h4 b{color:var(--tan);margin-left:4px}.pbox ul{list-style:none;margin:0;padding:0}.pbox li{display:flex;align-items:center;gap:10px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}.pbox li:first-child{border-top:0}.pbox li span{flex:1;min-width:0}.pbox li em{font-style:normal;font-weight:600}.pbox li .x{border:1px solid var(--line);background:#fff;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--ink)}.pbox li .x[data-pa]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pbox .btn{margin-top:8px;padding:6px 12px;min-height:0;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -387,6 +395,8 @@ function localApi(){
     updateDecision:(id,p)=>{Object.assign(S.decisions.find(d=>d.id===id),p);save()},
     deleteDecision:id=>{S.decisions=S.decisions.filter(d=>d.id!==id);save()},
     setCell:(tid,w,v)=>{const t=S.tasks.find(x=>x.id===tid);if(v===null)delete t.cells[w];else t.cells[w]=v;save()},
+    setProp:(tid,w,o)=>{const t=S.tasks.find(x=>x.id===tid);t.prop=t.prop||{};if(o===null)delete t.prop[w];else t.prop[w]=o;save()},
+    acceptProp:(tid,w)=>{const t=S.tasks.find(x=>x.id===tid);const o=(t.prop||{})[w];if(!o)return;t.cells=t.cells||{};if(o.v===null)delete t.cells[w];else t.cells[w]=o.v;delete t.prop[w];save()},
     addContent:c=>{S.contents.push({...c,id:'c'+Date.now(),createdAt:Date.now()});save()},
     updateContent:(id,p)=>{Object.assign(S.contents.find(c=>c.id===id),p);save()},
     deleteContent:id=>{S.contents=S.contents.filter(c=>c.id!==id);save()},
@@ -437,6 +447,8 @@ async function fireApi(){
         updateContent:(id,p)=>F.updateDoc(F.doc(db,'contents',id),p),
         deleteContent:id=>F.deleteDoc(F.doc(db,'contents',id)),
         setCell:(tid,w,v)=>F.updateDoc(F.doc(db,'tasks',tid),{['cells.'+w]:v===null?F.deleteField():v}),
+        setProp:(tid,w,o)=>F.updateDoc(F.doc(db,'tasks',tid),{['prop.'+w]:o===null?F.deleteField():o}),
+        acceptProp:(tid,w)=>{const t=S.tasks.find(x=>x.id===tid);const o=(t&&t.prop||{})[w];if(!o)return;return F.updateDoc(F.doc(db,'tasks',tid),{['cells.'+w]:o.v===null?F.deleteField():o.v,['prop.'+w]:F.deleteField()})},
         seed:async()=>{}
       });
     });
@@ -460,10 +472,10 @@ function shell(tab,body){
   const local=LOCAL;
   app.innerHTML=`<header><div class="brand"><b>PUMAN IN JEJU</b></div>
   <nav><a href="#dashboard" class="${tab==='dashboard'?'on':''}">대시보드</a><a href="#plan" class="${tab==='plan'?'on':''}">기획·예산</a><a href="#content" class="${tab==='content'?'on':''}">홍보·콘텐츠</a><a href="#member" class="${tab==='member'?'on':''}">회원권</a><a href="#docs" class="${tab==='docs'?'on':''}">자료</a></nav>
-  <div class="who">${local?`<label for="role">보는 사람</label><select id="role"><option value="admin">보울 (관리)</option><option value="member">푸만 (확인)</option></select><button id="reset" title="미리보기 데이터를 처음 상태로">초기화</button>`:`<span>${esc(who(me.id))} · ${isAdmin()?'관리':'확인'}</span><button id="out">로그아웃</button>`}</div></header>
+  <div class="who">${local?`<label for="role">보는 사람</label><select id="role"><option value="미디어볼">보울</option><option value="푸만">푸만</option></select><button id="reset" title="미리보기 데이터를 처음 상태로">초기화</button>`:`<span>${esc(who(me.id))} · ${isAdmin()?'관리':'확인'}</span><button id="out">로그아웃</button>`}</div></header>
   ${local?`<div class="mode">미리보기 모드예요. 입력한 내용은 이 브라우저에만 저장됩니다. Firebase를 연결하면 함께 쓰는 사람 모두가 같은 내용을 보고 고칠 수 있어요.</div>`:''}
   ${!local&&loadErr?`<div class="mode" style="border-color:#E7C6B0;color:#A2493A">${esc(loadErr)}</div>`:''}${!local&&!loadErr&&!(settingsLoaded&&tasksLoaded)?`<div class="loading">불러오는 중…</div>`:''}${!local&&!(settingsLoaded&&tasksLoaded)?`<div hidden>${body}</div>`:body}`;
-  const r=app.querySelector('#role');if(r){r.value=me.role;r.onchange=()=>{me.role=r.value;me.id=me.role==='admin'?'미디어볼':'푸만';me.name=me.id;decBox='';draw()}}
+  const r=app.querySelector('#role');if(r){r.value=me.id;r.onchange=()=>{me.role='admin';me.id=r.value;me.name=me.id;decBox='';draw()}}
   const rs=app.querySelector('#reset');if(rs)rs.onclick=()=>api.reset();
   const o=app.querySelector('#out');if(o)o.onclick=()=>me.logout();
   
@@ -508,7 +520,7 @@ function dash(){
    <div class="card"><h3>오픈까지</h3>${dd(od,st.openDate,'5~6월 중, 달력에서 정해주세요','openDate')}${dateIn('openDate',st.openDate)}</div>
    <div class="card"><h3>회원권 판매 시작까지</h3>${dd(sd,st.saleDate,'2027년 2월 중','saleDate')}${dateIn('saleDate',st.saleDate)}</div>
    <a class="card bcard" href="#plan"><h3>${curM[0]} 예산</h3><div class="big">${monthSum(curM)?fmt(monthSum(curM))+'<span style="font-size:15px;font-weight:600"> 만원</span>':'–'}</div><div class="sub">기획·예산 탭에서 보기 ›</div></a>
-   <div class="card"><h3>내가 확인할 것</h3><div class="big">${mine.length}<span style="font-size:15px;font-weight:600"> 건</span></div><div class="sub">답 기다리는 것 ${sent.length}건 · 확정 ${done.length}건</div></div>
+   ${(()=>{let gp=0;S.tasks.forEach(t=>Object.values(t.prop||{}).forEach(o=>{if(o&&o.by!==me.id)gp++}));return `<div class="card"><h3>내가 확인할 것</h3><div class="big">${mine.length+gp}<span style="font-size:15px;font-weight:600"> 건</span></div><div class="sub">${gp?`결정 ${mine.length} · <a href="#plan">간트 제안 ${gp}</a> · `:''}답 기다리는 것 ${sent.length}건</div></div>`})()}
   </section>
   <section class="row2">
    <div class="card"><div class="head"><h2>결정할 것</h2><p class="sub">받은 사람이 체크하면 확정됨으로 옮겨져요</p></div>
@@ -576,8 +588,9 @@ function plan(){
     rows+=`<tr class="grp"><td class="nm">${g}</td><td colspan="${NW}"></td><td class="tot">${groupSum(g)?fmt(groupSum(g)):''}</td></tr>`;
     ts.forEach(t=>{
       rows+=`<tr><td class="nm" title="${esc(t.note||t.name)}">${esc(t.name)}</td>`+Array.from({length:NW},(_,i)=>{
-        const v=(t.cells||{})[i],on=v!==undefined;
-        const cls=['c',msSet.has(i)?'ms':'',isAdmin()?'ed':'',!on&&i===w0?'now':''].join(' ');
+        const v=(t.cells||{})[i],on=v!==undefined,pr=(t.prop||{})[i];
+        const cls=['c',msSet.has(i)?'ms':'',isAdmin()?'ed':'',!on&&!pr&&i===w0?'now':'',pr?'pp'+(pr.by===me.id?' mine':' theirs'):''].join(' ');
+        if(pr){const del=pr.v===null;return `<td class="${cls}${del?' pdel':''}" data-t="${esc(t.id)}" data-w="${i}" style="--gc:${GC[t.g]};${on&&!del?'background:'+GC[t.g]+'55;':''}" title="${esc(who(pr.by))} 제안">${del?(on&&t.cost&&+v>0?fmt(v):''):(t.cost&&+pr.v>0?fmt(pr.v):'')}</td>`}
         return `<td class="${cls}" data-t="${esc(t.id)}" data-w="${i}" style="${on?'background:'+GC[t.g]+';color:'+GT[t.g]:''}">${on&&t.cost&&+v>0?fmt(v):''}</td>`}).join('')+
         `<td class="tot">${t.cost?(rowSum(t)?fmt(rowSum(t)):'–'):''}</td></tr>`;
     });
@@ -594,6 +607,7 @@ function plan(){
    <div class="card"><h3>총계</h3><div class="big">${tot?fmt(tot):'–'}</div><div class="sub">만원</div></div>
 </section>
   <div class="card"><div class="head"><h2>홍보 일정과 주별 금액</h2><p class="sub">${isAdmin()?'칸을 눌러 일정을 넣고 금액(만원)을 적어요. 0이면 일정만 표시돼요.':'금액 단위는 만원이에요.'}</p></div>
+   ${(()=>{const L=[];S.tasks.forEach(t=>Object.entries(t.prop||{}).forEach(([w,o])=>L.push({t,w:+w,o})));const mine=L.filter(x=>x.o.by!==me.id),sent=L.filter(x=>x.o.by===me.id);if(!L.length)return '';const it=x=>`<li><span>${esc(x.t.name)} · ${md(wd(x.w))} 주</span><em>${x.o.v===null?'일정 빼기':x.t.cost?(+x.o.v>0?fmt(x.o.v)+'만원':'일정만'):'일정'}</em>${x.o.by!==me.id?`<button class="x" data-pa="${esc(x.t.id)}|${x.w}">수락</button><button class="x" data-pr="${esc(x.t.id)}|${x.w}">거절</button>`:''}</li>`;return `<div class="pbox">${mine.length?`<div><h4>확인할 제안 <b>${mine.length}</b></h4><ul>${mine.map(it).join('')}</ul>${mine.length>1?'<button class="btn" id="paall">모두 수락</button>':''}</div>`:''}${sent.length?`<div><h4>내 제안 · 상대 확인 대기 <b>${sent.length}</b></h4><ul>${sent.map(it).join('')}</ul></div>`:''}</div>`})()}
    <div class="gbar"><div class="seg gz" role="tablist" aria-label="보기 단위"><button data-gz="w" class="${gz==='w'?'on':''}">주</button><button data-gz="m" class="${gz==='m'?'on':''}">월</button></div><span class="sub">${gz==='m'?'월 칸을 누르면 그 달의 주 보기로 이동해요.':'칸이 많으면 옆으로 넘겨 보세요.'}</span></div>
    ${gz==='m'?mview():`<div class="gwrap"><table class="g"><thead><tr><th class="nm" rowspan="2">업무</th>${head1}<th class="tot" rowspan="2">합계</th></tr><tr>${head2}</tr></thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`}
    <div class="legend">${GROUPS.map(g=>`<span><i class="dot" style="background:${GC[g]}"></i>${g}</span>`).join('')}<span>· 분홍 세로줄: 이번 주</span></div>
@@ -614,6 +628,9 @@ function plan(){
   if(ng&&gz==='w'&&gzJump!==null){const c=ng.querySelector('td.c[data-w="'+MONTHS[gzJump][1]+'"]');gzJump=null;if(c){ng.scrollLeft=Math.max(0,c.offsetLeft-ng.querySelector('td.nm').offsetWidth-8)}}
   else if(ng&&gz==='w'){if(keepX!==null&&og&&og.querySelector('td.c')){ng.scrollLeft=keepX;scrollTo(0,keepY)}else{const c=ng.querySelector('td.now');if(c)ng.scrollLeft=Math.max(0,c.offsetLeft-ng.querySelector('td.nm').offsetWidth-64)}}
   if(isAdmin())app.querySelectorAll('td.c.ed').forEach(td=>td.onclick=()=>cellEdit(td));
+  app.querySelectorAll('[data-pa]').forEach(b=>b.onclick=()=>{const [t,w]=b.dataset.pa.split('|');api.acceptProp(t,+w)});
+  app.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{const [t,w]=b.dataset.pr.split('|');api.setProp(t,+w,null)});
+  const pall=app.querySelector('#paall');if(pall)pall.onclick=()=>{S.tasks.forEach(t=>Object.entries(t.prop||{}).forEach(([w,o])=>{if(o.by!==me.id)api.acceptProp(t.id,+w)}))};
 }
 function mview(){
   const yrs=[];MONTHS.forEach(m=>{const l=yrs[yrs.length-1];if(l&&l.y===m.y)l.n++;else yrs.push({y:m.y,n:1})});
@@ -627,18 +644,28 @@ function mview(){
   return `<div class="gwrap"><table class="g gm"><thead><tr><th class="nm" rowspan="2">업무</th>${yrs.map(y=>`<th colspan="${y.n}" class="yr"><span class="yl">20</span>${String(y.y).slice(2)}</th>`).join('')}<th class="tot" rowspan="2">합계</th></tr><tr>${MONTHS.map((m,j)=>`<th data-mj="${j}" class="mh">${parseInt(m[0])}<span class="w">월</span></th>`).join('')}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="nm">월별 합계 (만원)</td>${MONTHS.map(m=>`<td>${monthSum(m)?fmt(monthSum(m)):'–'}</td>`).join('')}<td class="tot">${tot?fmt(tot):'–'}</td></tr></tfoot></table></div>`;
 }
 function cellEdit(td){
-  const t=S.tasks.find(x=>x.id===td.dataset.t),w=+td.dataset.w,v=(t.cells||{})[w];
-  if(!t.cost){api.setCell(t.id,w,v===undefined?1:null);return}
-  if(v===undefined){api.setCell(t.id,w,0);return}
+  const t=S.tasks.find(x=>x.id===td.dataset.t),w=+td.dataset.w,v=(t.cells||{})[w],pr=(t.prop||{})[w];
+  const amt=x=>x===undefined?'없음':x===null?'일정 빼기':(t.cost?(+x>0?fmt(x)+'만원':'일정만'):'일정');
+  const direct=nameOf(me.id)==='미디어볼';
+  const prop=nv=>{if(direct){api.setCell(t.id,w,nv);if(pr)api.setProp(t.id,w,null);return}if(nv===v||(nv===null&&v===undefined)){api.setProp(t.id,w,null);return}api.setProp(t.id,w,{v:nv,by:me.id,at:Date.now()})};
   const root=document.getElementById('popRoot'),r=td.getBoundingClientRect();
-  root.innerHTML=`<div class="pop" role="dialog" aria-label="금액 입력"><p>${esc(t.name)} · ${md(wd(w))} 주</p><input id="pv" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="금액 (만원)" value="${v!==undefined&&+v>0?esc(v):''}" aria-label="금액(만원)"><div class="acts"><button class="btn" id="pok">저장</button>${v!==undefined?'<button class="btn ghost" id="pdel">일정 빼기</button>':''}<button class="btn ghost" id="pno">취소</button></div></div>`;
-  const p=root.firstChild;const x=Math.min(r.left,innerWidth-246),y=r.bottom+6+150>innerHeight?r.top-150:r.bottom+6;p.style.left=Math.max(8,x)+'px';p.style.top=Math.max(8,y)+'px';
-  const inp=p.querySelector('#pv');inp.focus();
+  const open=html=>{root.innerHTML=`<div class="pop" role="dialog">${html}</div>`;const p=root.firstChild;const x=Math.min(r.left,innerWidth-266),y=r.bottom+6+170>innerHeight?r.top-170:r.bottom+6;p.style.left=Math.max(8,x)+'px';p.style.top=Math.max(8,y)+'px';return p};
   const close=()=>{root.innerHTML='';document.removeEventListener('keydown',esck)};
   const esck=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',esck);
-  const ok=()=>{const n=parseFloat(inp.value.replace(/[^\d.]/g,''));api.setCell(t.id,w,isNaN(n)?0:n);close()};
-  p.querySelector('#pok').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};
-  p.querySelector('#pno').onclick=close;const pd=p.querySelector('#pdel');if(pd)pd.onclick=()=>{api.setCell(t.id,w,null);close()};
+  const head=`<p>${esc(t.name)} · ${md(wd(w))} 주</p>`;
+  if(pr&&pr.by!==me.id){
+    const p=open(`${head}<div class="pinfo"><b>${esc(who(pr.by))} 제안</b> ${amt(pr.v)}<span>지금: ${amt(v)}</span></div><div class="acts"><button class="btn" id="pacc">수락</button><button class="btn ghost" id="prej">거절</button><button class="btn ghost" id="pno">닫기</button></div>`);
+    p.querySelector('#pacc').onclick=()=>{api.acceptProp(t.id,w);close()};p.querySelector('#prej').onclick=()=>{api.setProp(t.id,w,null);close()};p.querySelector('#pno').onclick=close;return}
+  if(!t.cost&&(!pr||direct)&&!(pr&&pr.by!==me.id)){prop(v===undefined?1:null);document.removeEventListener('keydown',esck);return}
+  if(!pr&&v===undefined){prop(0);document.removeEventListener('keydown',esck);return}
+  const cur=pr?pr.v:v;
+  const p=open(`${head}${pr?`<div class="pinfo"><b>내 제안</b> ${amt(pr.v)}<span>지금: ${amt(v)} · 상대 수락 전</span></div>`:''}${t.cost?`<input id="pv" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="금액 (만원)" value="${cur!==undefined&&cur!==null&&+cur>0?esc(cur):''}" aria-label="금액(만원)">`:''}<div class="acts">${t.cost?`<button class="btn" id="pok">${direct?'저장':'제안'}</button>`:''}<button class="btn ghost" id="pdel">일정 빼기</button>${pr?'<button class="btn ghost" id="pcan">제안 취소</button>':''}<button class="btn ghost" id="pno">닫기</button></div>`);
+  const inp=p.querySelector('#pv');if(inp)inp.focus();
+  const ok=()=>{const n=parseFloat(inp.value.replace(/[^\d.]/g,''));prop(isNaN(n)?0:n);close()};
+  const pk=p.querySelector('#pok');if(pk){pk.onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()}}
+  p.querySelector('#pdel').onclick=()=>{prop(null);close()};
+  const pc=p.querySelector('#pcan');if(pc)pc.onclick=()=>{api.setProp(t.id,w,null);close()};
+  p.querySelector('#pno').onclick=close;
 }
 
 // ---------- 홍보·콘텐츠 ----------
