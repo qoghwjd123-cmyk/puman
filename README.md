@@ -5,7 +5,7 @@
 ## 파일
 - `index.html` — 화면 전체 (대시보드, 기획·예산, 홍보·콘텐츠, 자료)
 - `firebase-config.js` — Firebase 연결값과 허용 명단
-- `firestore.rules` — 데이터 보안 규칙 (허용 명단 외 접근 차단)
+- 보안 규칙은 이 저장소에 두지 않고 Firebase 콘솔에서만 관리합니다
 
 `firebase-config.js`의 apiKey가 비어 있으면 **미리보기 모드**로 열립니다(이 브라우저에만 저장).
 
