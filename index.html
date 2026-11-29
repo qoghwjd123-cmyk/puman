@@ -272,6 +272,7 @@ input[type=checkbox]{-webkit-appearance:checkbox!important;appearance:auto!impor
 .chs label:has(input:focus-visible){outline:2px solid var(--tan);outline-offset:2px}
 .chs{display:flex;flex-wrap:wrap;gap:6px}
 .mtier .tsq{display:inline-block;width:9px;height:9px;margin-right:8px;vertical-align:0}
+.vlog summary{cursor:pointer;font-weight:700;font-size:14px;list-style:none}.vlog summary::-webkit-details-marker{display:none}.vlog summary .sub{font-weight:400;margin-left:6px}.vl{list-style:none;margin:10px 0 0;padding:0}.vl li{display:grid;grid-template-columns:96px 70px auto;gap:8px;font-size:13px;padding:6px 0;border-top:1px solid var(--line)}.vl li span{color:var(--mute);font-variant-numeric:tabular-nums}.vl li em{font-style:normal;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -407,6 +408,8 @@ async function fireApi(){
       if(!admins.includes(em)&&!members.includes(em)){showDenied(em,()=>A.signOut(auth));return}
       me={name:orgOf(em)||em,email:em,id:orgOf(em)||em,role:admins.includes(em)?'admin':'member',logout:()=>A.signOut(auth)};
       const c=n=>F.collection(db,n);
+      try{const OWNER=(admins[0]||'').toLowerCase();window.__isOwner=em===OWNER;const lk='puman-lv-'+em,last=+(localStorage.getItem(lk)||0);if(Date.now()-last>30*60*1000){localStorage.setItem(lk,String(Date.now()));F.addDoc(c('visits'),{who:me.id,email:em,at:Date.now(),dev:/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'폰':'PC'}).catch(()=>{})}
+        if(window.__isOwner){window.__loadVisits=()=>F.getDocs(F.query(c('visits'),F.orderBy('at','desc'),F.limit(60))).then(q=>{window.__visits=q.docs.map(d=>d.data()).filter(v=>v.email!==em).slice(0,30);draw()}).catch(()=>{window.__visits=[];draw()});window.__loadVisits()}}catch(e){}
       const onErr=e=>{loadErr=e&&e.code==='permission-denied'?'권한 오류: 이 계정으로는 데이터를 읽을 수 없어요. 보안 규칙의 명단을 확인해 주세요.':'데이터를 불러오지 못했어요. ('+((e&&e.code)||'오류')+')';draw()};
       const runMig5=()=>{if(!(settingsLoaded&&decLoaded&&!S.settings.mig5&&isAdmin()&&!window.__mig5))return;window.__mig5=true;const bt=F.writeBatch(db);S.decisions.forEach(d=>{if(OLD_DEC_IDS.includes(d.id))bt.delete(F.doc(db,'decisions',d.id))});const toId=me.id==='푸만'?'미디어볼':'푸만';SEED_DEC.forEach(d=>{if(!S.decisions.some(x=>x.id===d.id)){const{id,...r}=d;bt.set(F.doc(db,'decisions',id),{...r,createdAt:Date.now(),from:me.id,to:toId})}});bt.set(F.doc(db,'settings','main'),{mig5:true},{merge:true});bt.commit().catch(e=>{window.__mig5=false;console.error(e)})};
       F.onSnapshot(F.doc(db,'settings','main'),s=>{rawSet=s.data()||{};S.settings={...SEED_SET,...rawSet};settingsLoaded=true;runMig5();draw()},onErr);
@@ -726,7 +729,8 @@ function docs(){
    <div class="card dlist"><input id="kq" placeholder="자료 검색" value="${esc(docQ)}" aria-label="자료 검색">
     ${list.length?list.map(k=>{const ln=S.decisions.find(d=>linksOf(k).includes(d.id));return `<button class="ditem${k.id===openDoc?' on':''}" data-k="${esc(k.id)}"><span class="tag">${esc(k.cat)}</span><b>${esc(k.title)}</b><span class="sub">${dt(k.createdAt)}${k.from?' · '+esc(who(k.from)):''}${ln?' · 결정: '+esc(ln.title)+(linksOf(k).length>1?' 외 '+(linksOf(k).length-1):''):''}</span></button>`}).join(''):'<p class="empty">아직 올린 자료가 없어요.</p>'}</div>
    <article class="card dview">${cur?`<div class="dhead"><div><span class="tag">${esc(cur.cat)}</span><span class="sub">${dt(cur.createdAt)}${cur.from?' · '+esc(who(cur.from))+' 올림':''}</span></div><div class="dact">${cur.kind==='html'?'<button class="x" id="kfull">크게 보기</button>':''}${canEd(cur)&&cur.kind!=='html'?`<button class="x" id="kedit">${editing?'취소':'수정'}</button>`:''}${canEd(cur)?'<button class="x" id="kdel">삭제</button>':''}</div></div>${editing&&canEd(cur)?`<form id="kef" class="kedit"><input id="ket" value="${esc(cur.title)}" aria-label="제목" required><textarea id="keb" aria-label="내용">${esc(cur.body)}</textarea><button class="btn">저장</button></form>`:`${(()=>{const ls=linksOf(cur).map(id=>S.decisions.find(d=>d.id===id)).filter(Boolean);return (ls.length?`<p class="linked">연결된 결정 · ${ls.map(d=>`<b>${esc(d.title)}</b>`).join(' · ')}</p>`:'')+(canEd(cur)&&!editing?`<details class="lbox"><summary>결정 항목 연결하기</summary>${decChecks(S.decisions.map(normD),linksOf(cur),'kl2')}</details>`:'')})()}${cur.kind==='html'?'<iframe class="hview" id="hview" title="HTML 자료" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>':`<div class="mdv">${cur.kind==='text'?`<h1>${esc(cur.title)}</h1>`:''}${mdHtml(cur.body,cur.kind==='text')}</div>`}`}`:'<p class="empty">왼쪽에서 자료를 골라주세요.</p>'}</article>
-  </section>`);
+  </section>
+  ${window.__isOwner?`<details class="card vlog"><summary>접속 기록 <span class="sub">최근 30건 · 나만 보여요</span></summary>${window.__visits===undefined?'<p class="empty">불러오는 중…</p>':window.__visits.length?`<ul class="vl">${window.__visits.map(v=>{const d=new Date(v.at);return `<li><span>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</span><b>${esc(who(v.who))}</b><em>${esc(v.dev||'')}</em></li>`}).join('')}</ul>`:'<p class="empty">아직 기록이 없어요.</p>'}</details>`:''}`);
   let fileText='',fileName='';
   app.querySelectorAll('[data-up]').forEach(x=>x.onclick=()=>{upMode=x.dataset.up;draw()});
   const fi=app.querySelector('#kfile');
