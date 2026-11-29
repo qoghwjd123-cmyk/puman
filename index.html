@@ -295,6 +295,22 @@ input[type=checkbox]{-webkit-appearance:checkbox!important;appearance:auto!impor
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <script src="firebase-config.js" onerror="window.PUMAN_CONFIG=window.PUMAN_CONFIG||null"></script>
 <script type="module">
+// 새 버전 자동 반영: 창을 다시 볼 때와 5분마다 version.json을 확인해 바뀌었으면 새로 불러온다 (입력 중이면 미룸)
+const APP_V='202611291302';
+(()=>{if(!/^https?:$/.test(location.protocol))return;let busy=false;
+  const editing=()=>{const a=document.activeElement;return !!(document.querySelector('#popRoot .pop')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'))};
+  const check=async()=>{if(busy||document.hidden)return;busy=true;try{
+    const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
+    if(!v||v===APP_V)return;
+    let tried='';try{tried=sessionStorage.getItem('puman-v-try')||''}catch(e){}
+    if(tried===v)return; // 이미 이 버전으로 한 번 새로고침함 (캐시 지연 시 반복 방지)
+    if(editing()){setTimeout(()=>{busy=false;check()},20000);return}
+    try{sessionStorage.setItem('puman-v-try',v)}catch(e){}
+    location.replace(location.pathname+'?v='+v+location.hash);
+  }catch(e){}finally{busy=false}};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  setInterval(check,5*60*1000);setTimeout(check,3000);
+})();
 {
 // ---------- 기본 설정 ----------
 const START=new Date(2026,10,30); const NW=57;
