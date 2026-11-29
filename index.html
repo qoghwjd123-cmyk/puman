@@ -377,12 +377,31 @@ nav a.on,nav .on{color:var(--tan)!important;border-bottom-color:var(--tan)!impor
 .rm-go{color:var(--mute)!important;font-size:11px!important;opacity:.75}
 .rm-go:hover{opacity:1;text-decoration:underline}
 
-.rm-it{position:relative;padding-right:22px;width:100%;box-sizing:border-box}
-.rm-pen{position:absolute;right:-4px;top:0;border:0;background:none;color:var(--line);padding:2px;cursor:pointer;line-height:0}
-.rm-c:hover .rm-pen,.rm-gate .rm-it:hover .rm-pen,.rm-pen:focus{color:var(--mute)}
+.rm-pen{display:inline-block;margin-left:6px;vertical-align:-1px;color:#B5AFA6}
+.rm-c:hover .rm-pen,.rm-gate .rm-it:hover .rm-pen{color:var(--ink)}
 .rm-c:hover{background:#FBFAF8}
 .rm-t.ed:hover{border-bottom:1px dashed var(--mute)}
-@media(hover:none){.rm-pen{color:var(--mute)}}
+
+table.tg tr.gh td{font-weight:700;font-size:13.5px;padding-top:18px;border-bottom:1px solid var(--line)}
+table.tg tr.gh td .dot{display:inline-block;width:8px;height:8px;margin-right:8px;vertical-align:1px}
+table.tg td.tn{padding-left:16px}
+table.tg td.tn small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+table.tg tr.zr td{color:var(--mute);opacity:.75}
+table.tg td.pb{width:180px;text-align:right;white-space:nowrap}
+.pbar{display:inline-block;width:110px;height:6px;background:var(--line);vertical-align:middle;margin-right:8px}
+.pbar i{display:block;height:100%}
+table.tg td.pb em{font-style:normal;font-size:12.5px;color:var(--mute);display:inline-block;min-width:34px}
+table.tg tbody:not(:has(tr:not(.gh):not(.zr))) tr.gh td{color:var(--mute);font-weight:600}
+.ztog{margin-top:10px;border:0;background:none;color:var(--mute);font-size:12.5px;cursor:pointer;padding:4px 0}
+.ztog:hover{color:var(--ink);text-decoration:underline}
+@media(max-width:760px){.pbar{width:56px}table.tg td.pb{width:auto}}
+
+table.tg tr.gh{cursor:pointer}
+table.tg tr.gh:hover td{background:#FBFAF8}
+table.tg tr.gh .car{display:inline-block;width:16px;color:var(--mute);font-size:11px}
+table.tg tr.gh small{font-weight:400;color:var(--mute);font-size:12px;margin-left:10px}
+table.tg tr.gh td{padding-top:14px;padding-bottom:14px}
+table.tg td.tn{padding-left:42px}
 </style>
 </head>
 <body>
@@ -393,7 +412,7 @@ nav a.on,nav .on{color:var(--tan)!important;border-bottom-color:var(--tan)!impor
 <script src="firebase-config.js" onerror="window.PUMAN_CONFIG=window.PUMAN_CONFIG||null"></script>
 <script type="module">
 // 새 버전 자동 반영: 창을 다시 볼 때와 5분마다 version.json을 확인해 바뀌었으면 새로 불러온다 (입력 중이면 미룸)
-const APP_V='202611291808';
+const APP_V='202611291812';
 (()=>{if(!/^https?:$/.test(location.protocol))return;let busy=false;
   const editing=()=>{const a=document.activeElement;return !!(document.querySelector('#popRoot .pop')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'))};
   const check=async()=>{if(busy||document.hidden)return;busy=true;try{
@@ -742,7 +761,7 @@ function dash(){
   {const nt=app.querySelector('#nt'),nd=app.querySelector('#nd');if(nt&&nd){nt.addEventListener('input',()=>{if(nt.value.trim())nd.hidden=false});nt.addEventListener('focus',()=>{nd.hidden=false})}}
   const f=app.querySelector('#addf');if(f)f.onsubmit=ev=>{ev.preventDefault();const t=f.querySelector('#nt').value.trim();if(!t)return;const toId=PEOPLE().find(x=>x!==me.id)||MEMBER0();decBox=toId;api.addDecision({cat:f.querySelector('#ncat').value,pri:+f.querySelector('#npri').value||0,title:t,detail:f.querySelector('#nd').value.trim(),status:'pending',confirmedBy:'',from:me.id,to:toId})};
 }
-let doneOpen=false,decBox='',openDoc=null,editDec=null,editCon=null;
+let doneOpen=false,showZero=false,openG=new Set(),decBox='',openDoc=null,editDec=null,editCon=null;
 const decForm=d=>`<form class="dedit" data-def="${esc(d.id)}"><div class="r"><select name="cat" aria-label="분류">${CATS.map(c=>`<option${c===d.cat?' selected':''}>${c}</option>`).join('')}</select><input name="title" value="${esc(d.title)}" aria-label="제목" required><select name="pri" aria-label="중요도"><option value="0">중요도 없음</option>${PRI.map(([v,l])=>`<option value="${v}"${priOf(d)===v?' selected':''}>${'!'.repeat(4-v)} ${l}</option>`).join('')}</select></div><textarea name="detail" aria-label="확인할 부분" placeholder="확인해야 할 부분 (선택)">${esc(d.detail||'')}</textarea><div class="acts"><button class="btn">저장</button><button type="button" class="btn ghost" data-cancel>취소</button></div></form>`;
 const canEditDec=d=>nameOf(d.from)===me.id;
 function armDelete(btn,fn){if(btn.dataset.arm){fn();return}btn.dataset.arm=1;btn.textContent='한 번 더 누르면 삭제';btn.style.color='var(--rose)';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.arm;btn.textContent='삭제';btn.style.color=''}},3000)}
@@ -790,10 +809,15 @@ function plan(){
    <div class="card"><div class="head"><h2>구분별 금액</h2></div>${tot?GROUPS.slice(1).map(g=>`<div class="hb"><span>${g}</span><div class="bar"><i style="width:${groupSum(g)/gmax*100}%;background:${gcol[g]}"></i></div><b>${fmt(groupSum(g))}만 · ${Math.round(groupSum(g)/tot*100)}%</b></div>`).join(''):`<p class="empty">간트에 금액을 넣으면 구분별 막대가 그려져요.</p>`}</div>
    <div class="card"><div class="head"><h2>월별 지출</h2><p class="sub">만원</p></div>${tot?`<div class="vb">${MONTHS.map(m=>`<div><b>${monthSum(m)?fmt(monthSum(m)):''}</b><i style="height:${monthSum(m)/mmax*100}%"></i><span>${m[0]}</span></div>`).join('')}</div>`:`<p class="empty">간트에 금액을 넣으면 월별 막대가 그려져요.</p>`}</div>
   </section>
-  <div class="card" style="margin-top:12px"><div class="head"><h2>업무별 금액</h2><p class="sub">비용이 드는 업무만</p></div>
-   <div style="overflow-x:auto"><table class="t"><thead><tr><th>구분</th><th>업무</th><th>메모</th><th class="n">금액(만원)</th><th class="n">비중</th></tr></thead>
-   <tbody>${costTasks().map(t=>`<tr><td>${esc(t.g)}</td><td>${esc(t.name)}</td><td style="color:var(--mute);font-size:13px">${esc(t.note)}</td><td class="n">${rowSum(t)?fmt(rowSum(t)):'–'}</td><td class="n">${tot?Math.round(rowSum(t)/tot*100)+'%':'–'}</td></tr>`).join('')}</tbody>
-   <tfoot><tr><td></td><td>합계</td><td></td><td class="n">${tot?fmt(tot):'–'}</td><td class="n">${tot?'100%':''}</td></tr></tfoot></table></div></div>`);
+  <div class="card" style="margin-top:12px"><div class="head"><h2>업무별 금액</h2><p class="sub">그룹을 누르면 업무별 금액이 펼쳐져요.</p></div>
+   ${(()=>{const CT=costTasks(),nz=CT.filter(t=>rowSum(t)>0),zc=CT.length-nz.length;const pct=v=>tot?Math.round(v/tot*100):0;
+    const rowH=t=>{const v=rowSum(t);return `<tr class="${v>0?'':'zr'}"><td class="tn">${esc(t.name)}${t.note?`<small>${esc(t.note)}</small>`:''}</td><td class="n">${v?fmt(v):'–'}</td><td class="pb">${v&&tot?`<span class="pbar"><i style="width:${pct(v)}%;background:${GC[t.g]}"></i></span><em>${pct(v)}%</em>`:''}</td></tr>`};
+    return `<div style="overflow-x:auto"><table class="t tg"><thead><tr><th>업무</th><th class="n">금액(만원)</th><th class="n">비중</th></tr></thead>
+    ${GROUPS.slice(1).map(g=>{const ts=CT.filter(t=>t.g===g);if(!ts.length)return '';const gs=groupSum(g),op=openG.has(g),n=ts.filter(t=>rowSum(t)>0).length;return `<tbody class="${op?'op':''}"><tr class="gh" data-g="${g}" role="button" tabindex="0" aria-expanded="${op}"><td><span class="car">${op?'▾':'▸'}</span><i class="dot" style="background:${GC[g]}"></i>${g}</td><td class="n">${gs?fmt(gs):'–'}</td><td class="pb">${gs&&tot?`<span class="pbar"><i style="width:${pct(gs)}%;background:${GC[g]}"></i></span><em>${pct(gs)}%</em>`:''}</td></tr>${op?ts.map(rowH).join(''):''}</tbody>`}).join('')}
+    <tfoot><tr><td>합계</td><td class="n">${tot?fmt(tot):'–'}</td><td class="n">${tot?'100%':''}</td></tr></tfoot></table></div>
+`})()}
+  </div>`);
+  app.querySelectorAll('tr.gh[data-g]').forEach(r=>{const tg=()=>{const g=r.dataset.g;openG.has(g)?openG.delete(g):openG.add(g);draw()};r.onclick=tg;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}}});
   ['scenMin','scenAgg'].forEach(k=>{const e=app.querySelector('#'+k);if(e)e.onchange=()=>api.setSettings({[k]:e.value.replace(/[^\d.]/g,'')})});
   app.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{pmSel=Math.min(MONTHS.length-1,Math.max(0,pmI+ +b.dataset.pm));draw()});
   app.querySelectorAll('[data-gz]').forEach(e=>e.onclick=()=>{gz=e.dataset.gz;try{localStorage.setItem('puman-gz',gz)}catch(x){};draw()});
@@ -985,7 +1009,7 @@ function member(){
 
 // ---------- 시작 ----------
 function roadmap(){
-  const cell=it=>{if(!it)return `<span class="rm-none">—</span>`;const t=rmTxt(it),ed=isAdmin();if(!t)return ed?`<button class="rm-add" data-rmedit="${it[0]}">+ 추가</button>`:`<span class="rm-none">—</span>`;return `<div class="rm-w"><div class="rm-it${rmOn(it[0])?' on':''}"><input type="checkbox" data-rm="${it[0]}" aria-label="${esc(t)} 완료"${rmOn(it[0])?' checked':''}${ed?'':' disabled'}><span class="rm-t${ed?' ed':''}"${ed?` data-rmedit="${it[0]}" title="눌러서 수정"`:''}>${esc(t)}</span>${ed?`<button class="rm-pen" data-rmedit="${it[0]}" aria-label="${esc(t)} 수정" title="수정"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.5l2.5 2.5L6 12.5H3.5V10z"/></svg></button>`:''}</div>${/^b/.test(it[0])?'<a class="rm-go" href="#content">홍보 탭 ›</a>':''}</div>`};
+  const cell=it=>{if(!it)return `<span class="rm-none">—</span>`;const t=rmTxt(it),ed=isAdmin();if(!t)return ed?`<button class="rm-add" data-rmedit="${it[0]}">+ 추가</button>`:`<span class="rm-none">—</span>`;return `<div class="rm-w"><div class="rm-it${rmOn(it[0])?' on':''}"><input type="checkbox" data-rm="${it[0]}" aria-label="${esc(t)} 완료"${rmOn(it[0])?' checked':''}${ed?'':' disabled'}><span class="rm-t${ed?' ed':''}"${ed?` data-rmedit="${it[0]}" title="눌러서 수정"`:''}>${esc(t)}${ed?`<svg class="rm-pen" aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.5l2.5 2.5L6 12.5H3.5V10z"/></svg>`:''}</span></div>${/^b/.test(it[0])?'<a class="rm-go" href="#content">홍보 탭 ›</a>':''}</div>`};
   const gate=g=>{const dt=gateDate(g),dn=gateDone(g),tn=g.crit.length;return `<div class="rm-gate${dn===tn?' done':''}" id="gate-${g.k}"><div class="rg-h"><b>▶ ${esc(g.n)}</b><small>${!dt?'날짜 미정':md(dt)+(g.k==='pre'?' 주':'')} · 준비 ${dn}/${tn}</small></div><div class="rg-bar"><i style="width:${dn/tn*100}%"></i></div>${g.crit.map(cell).join('')}</div>`};
   const grid=(def,gates)=>`<div class="rm-grid ${gates.length>1?'post':'pre'}"><div class="rm-hd"></div>${def.cols.map(c=>`<div class="rm-hd">${c}</div>`).join('')}${gates.map(()=>'<div class="rm-hd"></div>').join('')}
     ${RM_LANES.map(([k,n],li)=>`<div class="rm-lane${k==='legal'?' hot':''}">${n}</div>${def.items[k].map(it=>`<div class="rm-c${k==='legal'?' hot':''}">${cell(it)}</div>`).join('')}`).join('')}${gates.map((g,gi)=>`<div class="rm-gc" style="grid-column:${def.cols.length+2+gi};grid-row:2 / span 4">${gate(g)}</div>`).join('')}</div>`;
