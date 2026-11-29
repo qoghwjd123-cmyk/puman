@@ -373,7 +373,7 @@ ul.dlast .by{font-size:12px;color:var(--ok,#4E7A55);margin-top:2px}
 <script src="firebase-config.js" onerror="window.PUMAN_CONFIG=window.PUMAN_CONFIG||null"></script>
 <script type="module">
 // 새 버전 자동 반영: 창을 다시 볼 때와 5분마다 version.json을 확인해 바뀌었으면 새로 불러온다 (입력 중이면 미룸)
-const APP_V='202611291756';
+const APP_V='202611291758';
 (()=>{if(!/^https?:$/.test(location.protocol))return;let busy=false;
   const editing=()=>{const a=document.activeElement;return !!(document.querySelector('#popRoot .pop')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'))};
   const check=async()=>{if(busy||document.hidden)return;busy=true;try{
@@ -413,18 +413,19 @@ const RM_GATES=[
   {k:'pre',n:'프리오픈',row:'프리오픈 초청',crit:[['gp1','객실·F&B·펫케어 운영 가능'],['gp2','인력 채용·교육'],['gp3','초청 명단'],['gp4','후기 수집 장치']]},
   {k:'open',n:'그랜드 오픈',row:'리조트 오픈',crit:[['go1','프리오픈 문제 보완'],['go2','예약·결제 테스트'],['go3','오픈 콘텐츠 1개월분']]}];
 const rmOn=id=>!!((S.settings.rm||{})[id]);
+const gateDate=g=>{const k=g.k==='sale'?'saleDate':g.k==='open'?'openDate':null;if(k&&S.settings[k])return new Date(S.settings[k]+'T00:00:00');const w=gateWeek(g);return w===null?null:wd(w)};
 const gateWeek=g=>{const t=S.tasks.find(x=>x.name===g.row);if(!t)return null;const ks=Object.keys(t.cells||{}).map(Number).sort((a,b)=>a-b);return ks.length?ks[0]:null};
 const gateDone=g=>g.crit.filter(c=>rmOn(c[0])).length;
 function flagBar(){
-  const now=new Date(),gs=RM_GATES.map(g=>({g,w:gateWeek(g)}));
-  const dated=gs.filter(x=>x.w!==null),last=dated.length?wd(Math.max(...dated.map(x=>x.w))):new Date(now.getTime()+180*864e5);
+  const now=new Date(),gs=RM_GATES.map(g=>({g,dt:gateDate(g)}));
+  const dated=gs.filter(x=>x.dt),last=dated.length?new Date(Math.max(...dated.map(x=>x.dt.getTime()))):new Date(now.getTime()+180*864e5);
   const a=new Date(now.getFullYear(),now.getMonth(),1),b=new Date(last.getFullYear(),last.getMonth()+2,1);
   const X=d=>((d.getTime()-a.getTime())/(b.getTime()-a.getTime())*100);
   const ticks=[];for(let d=new Date(a);d<=b;d=new Date(d.getFullYear(),d.getMonth()+1,1))ticks.push(new Date(d));
   let fb=0;
   return `<div class="ms"><div class="ms-axis"></div>${ticks.map((d,i)=>`<span class="ms-tick${i%2?' minor':''}" style="left:${X(d)}%"><i></i>${i%2?'':`<em>${d.getMonth()+1}월${d.getMonth()===0||i===0?` <small>${String(d.getFullYear()).slice(2)}</small>`:''}</em>`}</span>`).join('')}<span class="ms-today" style="left:${X(now)}%" title="오늘"></span>
-  ${gs.map((x,i)=>{const p=x.w===null?(40+20*fb++):X(wd(x.w)),dn=gateDone(x.g),tn=x.g.crit.length,d=x.w===null?null:Math.round((wd(x.w).getTime()-now.getTime())/864e5);
-    return `<a class="ms-pt${x.g.k==='open'?' key':''}${p>66?' rt':''}${dn===tn?' done':''}" href="#gate-${x.g.k}" data-gate="${x.g.k}" style="left:${p}%;--lv:${i}"><i></i><span><b>${dn===tn?'✓ ':''}${esc(x.g.n)}</b><small>${x.w===null?'날짜 미정':md(wd(x.w))+' · '+(d>0?'D-'+d:d===0?'D-DAY':'D+'+(-d))} · 준비 ${dn}/${tn}</small></span></a>`}).join('')}</div>`;
+  ${gs.map((x,i)=>{const p=!x.dt?(40+20*fb++):X(x.dt),dn=gateDone(x.g),tn=x.g.crit.length,d=!x.dt?null:Math.ceil((x.dt.getTime()-now.getTime())/864e5);
+    return `<a class="ms-pt${x.g.k==='open'?' key':''}${p>66?' rt':''}${dn===tn?' done':''}" href="#gate-${x.g.k}" data-gate="${x.g.k}" style="left:${p}%;--lv:${i}"><i></i><span><b>${dn===tn?'✓ ':''}${esc(x.g.n)}</b><small>${!x.dt?'날짜 미정':md(x.dt)+' · '+(d>0?'D-'+d:d===0?'D-DAY':'D+'+(-d))} · 준비 ${dn}/${tn}</small></span></a>`}).join('')}</div>`;
 }
 
 // mig6: 기반 줄도 금액을 받도록 전환. 일정 표시용으로 들어있던 1은 0(일정만)으로 바꾼다
@@ -963,11 +964,11 @@ function member(){
 // ---------- 시작 ----------
 function roadmap(){
   const cell=it=>it?`<div class="rm-w"><label class="rm-it${rmOn(it[0])?' on':''}"><input type="checkbox" data-rm="${it[0]}"${rmOn(it[0])?' checked':''}${isAdmin()?'':' disabled'}><span>${esc(it[1])}</span></label>${/^b/.test(it[0])?'<a class="rm-go" href="#content">홍보 탭 ›</a>':''}</div>`:`<span class="rm-none">—</span>`;
-  const gate=g=>{const w=gateWeek(g),dn=gateDone(g),tn=g.crit.length;return `<div class="rm-gate${dn===tn?' done':''}" id="gate-${g.k}"><div class="rg-h"><b>▶ ${esc(g.n)}</b><small>${w===null?'날짜 미정':md(wd(w))+' 주'} · 준비 ${dn}/${tn}</small></div><div class="rg-bar"><i style="width:${dn/tn*100}%"></i></div>${g.crit.map(cell).join('')}<p class="rg-n">하나라도 빠지면 미루는 게 맞아요</p></div>`};
+  const gate=g=>{const dt=gateDate(g),dn=gateDone(g),tn=g.crit.length;return `<div class="rm-gate${dn===tn?' done':''}" id="gate-${g.k}"><div class="rg-h"><b>▶ ${esc(g.n)}</b><small>${!dt?'날짜 미정':md(dt)+(g.k==='pre'?' 주':'')} · 준비 ${dn}/${tn}</small></div><div class="rg-bar"><i style="width:${dn/tn*100}%"></i></div>${g.crit.map(cell).join('')}<p class="rg-n">하나라도 빠지면 미루는 게 맞아요</p></div>`};
   const grid=(def,gates)=>`<div class="rm-grid ${gates.length>1?'post':'pre'}"><div class="rm-hd"></div>${def.cols.map(c=>`<div class="rm-hd">${c}</div>`).join('')}${gates.map(()=>'<div class="rm-hd"></div>').join('')}
     ${RM_LANES.map(([k,n],li)=>`<div class="rm-lane${k==='legal'?' hot':''}">${n}</div>${def.items[k].map(it=>`<div class="rm-c${k==='legal'?' hot':''}">${cell(it)}</div>`).join('')}`).join('')}${gates.map((g,gi)=>`<div class="rm-gc" style="grid-column:${def.cols.length+2+gi};grid-row:2 / span 4">${gate(g)}</div>`).join('')}</div>`;
   shell('roadmap',`
-  <section class="card"><div class="head"><h2>마일스톤</h2><p class="sub">날짜는 일정 탭 간트의 '주요 일정'에서 가져와요. 간트에서 옮기면 여기도 같이 움직여요.</p></div>${flagBar()}</section>
+  <section class="card"><div class="head"><h2>마일스톤</h2><p class="sub">판매 시작·오픈은 홈의 D-day 날짜, 프리오픈은 일정 탭 간트에서 가져와요. 날짜를 바꾸면 여기도 같이 움직여요.</p></div>${flagBar()}</section>
   <section class="card"><div class="head"><h2>회원권 판매 시작까지</h2><p class="sub">네 갈래가 나란히 가요. 진한 줄(상품·법률)이 가장 위험한 고리라 판매 시작 시점을 정해요.</p></div>${grid(RM_PRE,[RM_GATES[0]])}</section>
   <section class="card"><div class="head"><h2>판매 시작 이후 → 오픈</h2><p class="sub">공항광고는 계약이 오래 걸려 판매 중에 미리 계약하고, 그 전에 광고 메시지(회원권/오픈)를 정해요.</p></div>${grid(RM_POST,[RM_GATES[1],RM_GATES[2]])}</section>`);
   app.querySelectorAll('[data-rm]').forEach(e=>e.onchange=()=>api.setSettings({rm:{...(S.settings.rm||{}),[e.dataset.rm]:e.checked}}));
