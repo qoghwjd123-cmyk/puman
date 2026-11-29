@@ -367,6 +367,22 @@ ul.dlast .by{font-size:12px;color:var(--ok,#4E7A55);margin-top:2px}
 #app>header{margin-bottom:28px}
 @media(max-width:760px){#app>header{margin-bottom:18px}}
 nav a.on,nav .on{color:var(--tan)!important;border-bottom-color:var(--tan)!important}
+
+.rm-it{cursor:default}
+.rm-t.ed{cursor:text;border-bottom:1px dashed transparent}
+.rm-t.ed:hover{border-bottom-color:var(--line)}
+.rm-in{width:100%;font:inherit;font-size:13px;line-height:1.4;border:1px solid var(--tan);padding:6px 8px;resize:none;background:#fff;box-sizing:border-box}
+.rm-add{border:0;background:none;color:var(--mute);font-size:12.5px;cursor:pointer;margin:auto;padding:6px}
+.rm-add:hover{color:var(--ink)}
+.rm-go{color:var(--mute)!important;font-size:11px!important;opacity:.75}
+.rm-go:hover{opacity:1;text-decoration:underline}
+
+.rm-it{position:relative;padding-right:22px;width:100%;box-sizing:border-box}
+.rm-pen{position:absolute;right:-4px;top:0;border:0;background:none;color:var(--line);padding:2px;cursor:pointer;line-height:0}
+.rm-c:hover .rm-pen,.rm-gate .rm-it:hover .rm-pen,.rm-pen:focus{color:var(--mute)}
+.rm-c:hover{background:#FBFAF8}
+.rm-t.ed:hover{border-bottom:1px dashed var(--mute)}
+@media(hover:none){.rm-pen{color:var(--mute)}}
 </style>
 </head>
 <body>
@@ -377,7 +393,7 @@ nav a.on,nav .on{color:var(--tan)!important;border-bottom-color:var(--tan)!impor
 <script src="firebase-config.js" onerror="window.PUMAN_CONFIG=window.PUMAN_CONFIG||null"></script>
 <script type="module">
 // 새 버전 자동 반영: 창을 다시 볼 때와 5분마다 version.json을 확인해 바뀌었으면 새로 불러온다 (입력 중이면 미룸)
-const APP_V='202611291802';
+const APP_V='202611291808';
 (()=>{if(!/^https?:$/.test(location.protocol))return;let busy=false;
   const editing=()=>{const a=document.activeElement;return !!(document.querySelector('#popRoot .pop')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'))};
   const check=async()=>{if(busy||document.hidden)return;busy=true;try{
@@ -405,18 +421,20 @@ const RM_LANES=[['legal','상품·법률'],['brand','브랜드·콘텐츠'],['si
 const RM_PRE={cols:['0. 착수','1. 기반','2. 모으기'],items:{
   legal:[['l0','회원권 구조 초안, 법률 검토 의뢰'],['l1','등급·혜택·보증금·환불 조건 확정'],['l2','계약서 확정']],
   brand:[['b0','세계관 한 문장, 톤, 로고'],['b1','채널 개설, 첫 공개 세트'],['b2','공간·사람 신뢰 콘텐츠 연재']],
-  signup:[null,['s1','사전 등록 폼, 등록 혜택 확정'],['s2','유입 광고·이벤트로 명단 쌓기']],
-  sales:[null,['o1','문의 담당자 지정'],['o2','소개 페이지, FAQ, 응대 스크립트']]}};
+  signup:[['s0',''],['s1','사전 등록 폼, 등록 혜택 확정'],['s2','유입 광고·이벤트로 명단 쌓기']],
+  sales:[['o0',''],['o1','문의 담당자 지정'],['o2','소개 페이지, FAQ, 응대 스크립트']]}};
 const RM_POST={cols:['3. 판매 유지','4. 실물 공개'],items:{
-  legal:[['l3','Founders 마감 방식, 다음 등급 차등'],null],
+  legal:[['l3','Founders 마감 방식, 다음 등급 차등'],['l4','']],
   brand:[['b3','계약자 후기, 공사 진행 영상'],['b4','샘플 공간 촬영, 렌더 vs 실사 비교']],
   signup:[['s3','판매 광고, 오픈 광고 메시지 결정'],['s4','오픈 광고 소재 제작 (공항광고는 미리 계약)']],
   sales:[['o3','회원 명단, 웰컴 안내'],['o4','객실 요금·이용 규정·예약 채널']]}};
+const rmAll=()=>[...Object.values(RM_PRE.items).flat(),...Object.values(RM_POST.items).flat(),...RM_GATES.flatMap(g=>g.crit)].filter(Boolean);
 const RM_GATES=[
   {k:'sale',n:'회원권 판매 시작',row:'회원권 판매 시작',crit:[['gs1','계약서 법률 검토 완료'],['gs2','소개 페이지·FAQ 공개'],['gs3','상담 창구 작동'],['gs4','사전 등록 명단 확보']]},
   {k:'pre',n:'프리오픈',row:'프리오픈 초청',crit:[['gp1','객실·F&B·펫케어 운영 가능'],['gp2','인력 채용·교육'],['gp3','초청 명단'],['gp4','후기 수집 장치']]},
   {k:'open',n:'그랜드 오픈',row:'리조트 오픈',crit:[['go1','프리오픈 문제 보완'],['go2','예약·결제 테스트'],['go3','오픈 콘텐츠 1개월분']]}];
 const rmOn=id=>!!((S.settings.rm||{})[id]);
+const rmTxt=it=>{const v=(S.settings.rmText||{})[it[0]];return typeof v==='string'&&v.trim()?v:it[1]};
 const gateDate=g=>{const k=g.k==='sale'?'saleDate':g.k==='open'?'openDate':null;if(k&&S.settings[k])return new Date(S.settings[k]+'T00:00:00');const w=gateWeek(g);return w===null?null:wd(w)};
 const gateWeek=g=>{const t=S.tasks.find(x=>x.name===g.row);if(!t)return null;const ks=Object.keys(t.cells||{}).map(Number).sort((a,b)=>a-b);return ks.length?ks[0]:null};
 const gateDone=g=>g.crit.filter(c=>rmOn(c[0])).length;
@@ -967,15 +985,19 @@ function member(){
 
 // ---------- 시작 ----------
 function roadmap(){
-  const cell=it=>it?`<div class="rm-w"><label class="rm-it${rmOn(it[0])?' on':''}"><input type="checkbox" data-rm="${it[0]}"${rmOn(it[0])?' checked':''}${isAdmin()?'':' disabled'}><span>${esc(it[1])}</span></label>${/^b/.test(it[0])?'<a class="rm-go" href="#content">홍보 탭 ›</a>':''}</div>`:`<span class="rm-none">—</span>`;
+  const cell=it=>{if(!it)return `<span class="rm-none">—</span>`;const t=rmTxt(it),ed=isAdmin();if(!t)return ed?`<button class="rm-add" data-rmedit="${it[0]}">+ 추가</button>`:`<span class="rm-none">—</span>`;return `<div class="rm-w"><div class="rm-it${rmOn(it[0])?' on':''}"><input type="checkbox" data-rm="${it[0]}" aria-label="${esc(t)} 완료"${rmOn(it[0])?' checked':''}${ed?'':' disabled'}><span class="rm-t${ed?' ed':''}"${ed?` data-rmedit="${it[0]}" title="눌러서 수정"`:''}>${esc(t)}</span>${ed?`<button class="rm-pen" data-rmedit="${it[0]}" aria-label="${esc(t)} 수정" title="수정"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.5l2.5 2.5L6 12.5H3.5V10z"/></svg></button>`:''}</div>${/^b/.test(it[0])?'<a class="rm-go" href="#content">홍보 탭 ›</a>':''}</div>`};
   const gate=g=>{const dt=gateDate(g),dn=gateDone(g),tn=g.crit.length;return `<div class="rm-gate${dn===tn?' done':''}" id="gate-${g.k}"><div class="rg-h"><b>▶ ${esc(g.n)}</b><small>${!dt?'날짜 미정':md(dt)+(g.k==='pre'?' 주':'')} · 준비 ${dn}/${tn}</small></div><div class="rg-bar"><i style="width:${dn/tn*100}%"></i></div>${g.crit.map(cell).join('')}</div>`};
   const grid=(def,gates)=>`<div class="rm-grid ${gates.length>1?'post':'pre'}"><div class="rm-hd"></div>${def.cols.map(c=>`<div class="rm-hd">${c}</div>`).join('')}${gates.map(()=>'<div class="rm-hd"></div>').join('')}
     ${RM_LANES.map(([k,n],li)=>`<div class="rm-lane${k==='legal'?' hot':''}">${n}</div>${def.items[k].map(it=>`<div class="rm-c${k==='legal'?' hot':''}">${cell(it)}</div>`).join('')}`).join('')}${gates.map((g,gi)=>`<div class="rm-gc" style="grid-column:${def.cols.length+2+gi};grid-row:2 / span 4">${gate(g)}</div>`).join('')}</div>`;
   shell('roadmap',`
   <section class="card"><div class="head"><h2>마일스톤</h2><p class="sub">판매 시작·오픈은 홈의 D-day 날짜, 프리오픈은 일정 탭 간트에서 가져와요. 날짜를 바꾸면 여기도 같이 움직여요.</p></div>${flagBar()}</section>
-  <section class="card"><div class="head"><h2>회원권 판매 시작까지</h2><p class="sub">네 갈래가 나란히 가요. 상품·법률 줄이 가장 늦어질 위험이 커서, 이 줄이 판매 시작 시점을 정해요.</p></div>${grid(RM_PRE,[RM_GATES[0]])}</section>
+  <section class="card"><div class="head"><h2>회원권 판매 시작까지</h2><p class="sub">네 갈래가 나란히 가요. 상품·법률 줄이 가장 늦어질 위험이 커서, 이 줄이 판매 시작 시점을 정해요. 칸의 글자를 누르면 고칠 수 있어요.</p></div>${grid(RM_PRE,[RM_GATES[0]])}</section>
   <section class="card"><div class="head"><h2>판매 시작 이후 → 오픈</h2><p class="sub">공항광고는 계약이 오래 걸려 판매 중에 미리 계약하고, 그 전에 광고 메시지(회원권/오픈)를 정해요.</p></div>${grid(RM_POST,[RM_GATES[1],RM_GATES[2]])}</section>`);
   app.querySelectorAll('[data-rm]').forEach(e=>e.onchange=()=>api.setSettings({rm:{...(S.settings.rm||{}),[e.dataset.rm]:e.checked}}));
+  app.querySelectorAll('[data-rmedit]').forEach(el=>el.onclick=()=>{const id=el.dataset.rmedit,it=rmAll().find(x=>x[0]===id);if(!it)return;
+    const inp=document.createElement('textarea');inp.className='rm-in';inp.rows=2;inp.value=rmTxt(it);inp.placeholder=it[1]||'할 일을 적어요';el.replaceWith(inp);inp.focus();inp.select();
+    let done=false;const fin=save=>{if(done)return;done=true;if(save){const v=inp.value.trim();api.setSettings({rmText:{...(S.settings.rmText||{}),[id]:(v&&v!==it[1])?v:null}})}draw()};
+    inp.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();fin(true)}else if(ev.key==='Escape'){fin(false)}};inp.onblur=()=>fin(true)});
   if(window.__gate){const g=app.querySelector('#gate-'+window.__gate);window.__gate=null;if(g)setTimeout(()=>{g.scrollIntoView({block:'center'});g.classList.add('flash');setTimeout(()=>g.classList.remove('flash'),2200)},60)}
   app.querySelectorAll('[data-gate]').forEach(a=>a.onclick=e=>{e.preventDefault();const g=app.querySelector('#gate-'+a.dataset.gate);if(g){g.scrollIntoView({block:'center',behavior:'smooth'});g.classList.add('flash');setTimeout(()=>g.classList.remove('flash'),2200)}});
 }
