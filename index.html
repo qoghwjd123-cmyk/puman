@@ -281,6 +281,11 @@ input[type=checkbox]{-webkit-appearance:checkbox!important;appearance:auto!impor
 .pbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 32px;margin:0 0 16px;padding:12px 14px;border:1px solid var(--line);background:#FCFAF7}
 .pbox h4{margin:0 0 6px;font-size:13px}.pbox h4 b{color:var(--tan);margin-left:4px}.pbox ul{list-style:none;margin:0;padding:0}.pbox li{display:flex;align-items:center;gap:10px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}.pbox li:first-child{border-top:0}.pbox li span{flex:1;min-width:0}.pbox li em{font-style:normal;font-weight:600}.pbox li .x{border:1px solid var(--line);background:#fff;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--ink)}.pbox li .x[data-pa]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .pbox .btn{margin-top:8px;padding:6px 12px;min-height:0;font-size:12.5px}
+
+.g tr.sec td{background:var(--card,#fff);border-top:2px solid var(--ink);border-bottom:0;height:30px;font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--ink)}
+.g tr.sec td.nm span{font-weight:500;color:var(--mute);margin-left:6px;letter-spacing:0}
+.g tr.sec td.tot{font-size:11px;color:var(--mute);font-weight:600}
+.g tr.sec.gap td{border-top:2px solid var(--ink);box-shadow:inset 0 10px 0 var(--bg,#fff);height:40px;vertical-align:bottom;padding-bottom:6px}
 </style>
 </head>
 <body>
@@ -298,6 +303,8 @@ const SPAN=MONTHS[0][0]+'~'+MONTHS[MONTHS.length-1][0];
 const GC={'핵심':'var(--c-core)','기반':'var(--c-base)','콘텐츠':'var(--c-cont)','PR·광고':'var(--c-pr)','행사·체험':'var(--c-evt)'};
 const GT={'핵심':'#fff','기반':'#fff','콘텐츠':'#fff','PR·광고':'#2E2925','행사·체험':'#fff'};
 const GROUPS=['핵심','기반','콘텐츠','PR·광고','행사·체험'];
+// mig6: 기반 줄도 금액을 받도록 전환. 일정 표시용으로 들어있던 1은 0(일정만)으로 바꾼다
+const MIG6=t=>{if(t.g!=='기반'||t.cost)return null;const cells={};Object.entries(t.cells||{}).forEach(([w,v])=>cells[w]=(+v===1?0:v));const prop={};Object.entries(t.prop||{}).forEach(([w,o])=>prop[w]=(o&&+o.v===1?{...o,v:0}:o));return {cost:true,cells,prop}};
 const CATS=['회원권','범위','예산','일정','기타'];
 const wd=i=>{const d=new Date(START);d.setDate(d.getDate()+7*i);return d};
 const md=d=>`${d.getMonth()+1}/${d.getDate()}`;
@@ -383,6 +390,7 @@ function localApi(){
   if(!S.contents)S.contents=SEED_CON;
   if(!S.docs)S.docs=SEED_DOCS;
   S.tasks.forEach(t=>{if(t.name==='기획·운영 (미디어볼 월 고정)')t.name='기획·운영'});
+  if(!S.settings.mig6){S.tasks=S.tasks.map(t=>{const m=MIG6(t);return m?{...t,...m}:t});S.settings.mig6=true}
   if(!S.settings.mig1){S.tasks=S.tasks.map(t=>({...t,...MIG1(t)}));S.settings.mig1=true}
   if(!S.settings.mig5){S.decisions=S.decisions.filter(d=>!OLD_DEC_IDS.includes(d.id));SEED_DEC.forEach(d=>{if(!S.decisions.some(x=>x.id===d.id))S.decisions.push({...d,createdAt:Date.now()})});S.settings.mig5=true}
   if(!S.settings.mig4){S.tasks=S.tasks.filter(t=>!MIG4_DEL.includes(t.name));S.settings.mig4=true}
@@ -426,13 +434,14 @@ async function fireApi(){
         if(window.__isOwner){window.__loadVisits=()=>F.getDocs(F.query(c('visits'),F.orderBy('at','desc'),F.limit(60))).then(q=>{window.__visits=q.docs.map(d=>d.data()).filter(v=>v.email!==em).slice(0,30);draw()}).catch(()=>{window.__visits=[];draw()});window.__loadVisits()}}catch(e){}
       const onErr=e=>{loadErr=e&&e.code==='permission-denied'?'권한 오류: 이 계정으로는 데이터를 읽을 수 없어요. 보안 규칙의 명단을 확인해 주세요.':'데이터를 불러오지 못했어요. ('+((e&&e.code)||'오류')+')';draw()};
       const runMig5=()=>{if(!(settingsLoaded&&decLoaded&&!S.settings.mig5&&isAdmin()&&!window.__mig5))return;window.__mig5=true;const bt=F.writeBatch(db);S.decisions.forEach(d=>{if(OLD_DEC_IDS.includes(d.id))bt.delete(F.doc(db,'decisions',d.id))});const toId=me.id==='푸만'?'미디어볼':'푸만';SEED_DEC.forEach(d=>{if(!S.decisions.some(x=>x.id===d.id)){const{id,...r}=d;bt.set(F.doc(db,'decisions',id),{...r,createdAt:Date.now(),from:me.id,to:toId})}});bt.set(F.doc(db,'settings','main'),{mig5:true},{merge:true});bt.commit().catch(e=>{window.__mig5=false;console.error(e)})};
-      F.onSnapshot(F.doc(db,'settings','main'),s=>{rawSet=s.data()||{};S.settings={...SEED_SET,...rawSet};settingsLoaded=true;runMig5();draw()},onErr);
+      const runMig6=()=>{if(!(settingsLoaded&&tasksLoaded&&S.tasks.length&&!S.settings.mig6&&window.__isOwner&&!window.__mig6))return;window.__mig6=true;const bt=F.writeBatch(db);S.tasks.forEach(t=>{const m=MIG6(t);if(m)bt.update(F.doc(db,'tasks',t.id),m)});bt.set(F.doc(db,'settings','main'),{mig6:true},{merge:true});bt.commit().catch(e=>{window.__mig6=false;console.error(e)})};
+      F.onSnapshot(F.doc(db,'settings','main'),s=>{rawSet=s.data()||{};S.settings={...SEED_SET,...rawSet};settingsLoaded=true;runMig5();runMig6();draw()},onErr);
       F.onSnapshot(c('decisions'),q=>{S.decisions=q.docs.map(d=>({id:d.id,...d.data()}));
         decLoaded=true;runMig5();
         draw()},onErr);
       F.onSnapshot(c('docs'),q=>{S.docs=q.docs.map(d=>({id:d.id,...d.data()}));draw()},onErr);
       F.onSnapshot(c('contents'),q=>{S.contents=q.docs.map(d=>({id:d.id,...d.data()}));draw()},onErr);
-      F.onSnapshot(c('tasks'),q=>{tasksLoaded=true;S.tasks=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.order-b.order);
+      F.onSnapshot(c('tasks'),q=>{tasksLoaded=true;S.tasks=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.order-b.order);runMig6();
         if(me.role==='admin'){S.tasks.filter(t=>t.name==='기획·운영 (미디어볼 월 고정)').forEach(t=>F.updateDoc(F.doc(db,'tasks',t.id),{name:'기획·운영'}));
           if(S.tasks.length&&settingsLoaded&&!S.settings.mig4&&isAdmin()){S.tasks.forEach(t=>{if(MIG4_DEL.includes(t.name))F.deleteDoc(F.doc(db,'tasks',t.id))});S.settings.mig4=true;F.setDoc(F.doc(db,'settings','main'),{mig4:true},{merge:true})}
           if(S.tasks.length&&settingsLoaded&&!S.settings.mig3){if(!S.tasks.some(t=>t.name==='콘텐츠 기획')){const{id,...r}=PLAN_TASK;F.setDoc(F.doc(db,'tasks',id),r)}F.setDoc(F.doc(db,'settings','main'),{mig3:true},{merge:true})}
@@ -464,6 +473,8 @@ function showDenied(em,out){app.innerHTML=`<div class="login card"><h1>접근 �
 
 // ---------- 계산 ----------
 const costTasks=()=>S.tasks.filter(t=>t.cost);
+const sec=(g,n)=>g==='핵심'?`<tr class="sec"><td class="nm">주요 일정 <span>(기간)</span></td><td colspan="${n}"></td><td class="tot"></td></tr>`:g==='기반'?`<tr class="sec gap"><td class="nm">비용 항목 <span>(금액)</span></td><td colspan="${n}"></td><td class="tot">합계</td></tr>`:'';
+
 const rowSum=t=>Object.values(t.cells||{}).reduce((a,b)=>a+(+b||0),0);
 const weekSum=w=>costTasks().reduce((a,t)=>a+(+(t.cells||{})[w]||0),0);
 const total=()=>costTasks().reduce((a,t)=>a+rowSum(t),0);
@@ -589,7 +600,7 @@ function plan(){
   let rows='';
   GROUPS.forEach(g=>{
     const ts=S.tasks.filter(t=>t.g===g);if(!ts.length)return;
-    rows+=`<tr class="grp"><td class="nm">${g}</td><td colspan="${NW}"></td><td class="tot">${groupSum(g)?fmt(groupSum(g)):''}</td></tr>`;
+    rows+=sec(g,NW)+(g==='핵심'?'':`<tr class="grp"><td class="nm">${g}</td><td colspan="${NW}"></td><td class="tot">${groupSum(g)?fmt(groupSum(g)):''}</td></tr>`);
     ts.forEach(t=>{
       rows+=`<tr><td class="nm" title="${esc(t.note||t.name)}">${esc(t.name)}</td>`+Array.from({length:NW},(_,i)=>{
         const v=(t.cells||{})[i],on=v!==undefined,pr=(t.prop||{})[i];
@@ -642,7 +653,7 @@ function mview(){
   const cm=MONTHS.findIndex(m=>curWeek()>=m[1]&&curWeek()<=m[2]);
   let rows='';
   GROUPS.forEach(g=>{const ts=S.tasks.filter(t=>t.g===g);if(!ts.length)return;
-    rows+=`<tr class="grp"><td class="nm">${g}</td><td colspan="${MONTHS.length}"></td><td class="tot">${groupSum(g)?fmt(groupSum(g)):''}</td></tr>`;
+    rows+=sec(g,MONTHS.length)+(g==='핵심'?'':`<tr class="grp"><td class="nm">${g}</td><td colspan="${MONTHS.length}"></td><td class="tot">${groupSum(g)?fmt(groupSum(g)):''}</td></tr>`);
     ts.forEach(t=>{rows+=`<tr><td class="nm" title="${esc(t.note||t.name)}">${esc(t.name)}</td>`+MONTHS.map((m,j)=>{const x=mSum(t,m);return `<td class="mc${j===cm&&!x.on?' now':''}" data-mj="${j}" style="${x.on?'background:'+GC[t.g]+';color:'+GT[t.g]:''}">${x.on&&t.cost&&x.s>0?fmt(x.s):''}</td>`}).join('')+`<td class="tot">${t.cost?(rowSum(t)?fmt(rowSum(t)):'–'):''}</td></tr>`})});
   const tot=total();
   return `<div class="gwrap"><table class="g gm"><thead><tr><th class="nm" rowspan="2">업무</th>${yrs.map(y=>`<th colspan="${y.n}" class="yr"><span class="yl">20</span>${String(y.y).slice(2)}</th>`).join('')}<th class="tot" rowspan="2">합계</th></tr><tr>${MONTHS.map((m,j)=>`<th data-mj="${j}" class="mh">${parseInt(m[0])}<span class="w">월</span></th>`).join('')}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="nm">월별 합계 (만원)</td>${MONTHS.map(m=>`<td>${monthSum(m)?fmt(monthSum(m)):'–'}</td>`).join('')}<td class="tot">${tot?fmt(tot):'–'}</td></tr></tfoot></table></div>`;
