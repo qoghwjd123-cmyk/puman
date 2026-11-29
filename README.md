@@ -21,7 +21,7 @@
 9. 주소(`https://깃허브아이디.github.io/puman-hq/`)로 접속 → 호정님 계정 로그인 → **기본 일정·결정 목록 불러오기** 버튼 한 번 누르기
 
 ## 사람 추가하기
-`firebase-config.js`(admins 또는 members, names)와 `firestore.rules` 두 곳의 명단에 이메일을 추가합니다. 수정 권한이 필요하면 admins, 체크만 하면 members에 넣습니다.
+`firebase-config.js`의 access 명단(이메일 SHA-256 값)과 Firebase 콘솔 보안 규칙의 명단을 함께 맞춥니다. 이메일 원문은 저장소에 남기지 않습니다.
 
 ## 참고
 - Firebase 설정값(apiKey 등)은 공개돼도 괜찮은 값입니다. 데이터는 보안 규칙으로 보호됩니다.

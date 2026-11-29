@@ -371,7 +371,8 @@ const orgOf=em=>{const n=(CFG&&CFG.names)||{};const k=Object.keys(n).find(x=>x.t
 const PEOPLE=ORGS;
 const nameOf=id=>({'호정':'미디어볼','현우':'푸만','형님':'푸만'})[id]||id||'';
 const DISP={'미디어볼':'보울','푸만':'푸만'};const who=id=>{const o=nameOf(id);return DISP[o]||o};
-const ADMIN0=()=>LOCAL?'미디어볼':(orgOf((CFG.admins||[''])[0].toLowerCase())||ORGS()[0]);
+const ADMIN0=()=>{if(LOCAL)return '미디어볼';const ac=CFG&&CFG.access;if(ac){const o=Object.values(ac).find(x=>x.owner)||Object.values(ac).find(x=>x.role==='admin');if(o)return o.org}return orgOf(((CFG.admins||[''])[0]||'').toLowerCase())||ORGS()[0]};
+const sha=async s=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
 const MEMBER0=()=>ORGS().find(o=>o!==ADMIN0())||'푸만';
 const normD=d=>d.to?{...d,from:nameOf(d.from),to:nameOf(d.to)}:{...d,from:ADMIN0(),to:MEMBER0()};
 const draw=()=>route();
@@ -415,10 +416,13 @@ async function fireApi(){
     A.onAuthStateChanged(auth,async u=>{
       if(!u){showLogin(()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()));return}
       const em=(u.email||'').toLowerCase();
-      if(!admins.includes(em)&&!members.includes(em)){showDenied(em,()=>A.signOut(auth));return}
-      me={name:orgOf(em)||em,email:em,id:orgOf(em)||em,role:admins.includes(em)?'admin':'member',logout:()=>A.signOut(auth)};
+      let acc=null;
+      if(CFG.access){try{acc=CFG.access[await sha(em)]||null}catch(e){acc=null}}
+      if(!acc&&(admins.includes(em)||members.includes(em)))acc={org:orgOf(em)||em,role:admins.includes(em)?'admin':'member',owner:em===(admins[0]||'')};
+      if(!acc){showDenied(em,()=>A.signOut(auth));return}
+      me={name:acc.org,email:em,id:acc.org,role:acc.role==='admin'?'admin':'member',logout:()=>A.signOut(auth)};
       const c=n=>F.collection(db,n);
-      try{const OWNER=(admins[0]||'').toLowerCase();window.__isOwner=em===OWNER;const lk='puman-lv-'+em,last=+(localStorage.getItem(lk)||0);if(Date.now()-last>30*60*1000){localStorage.setItem(lk,String(Date.now()));F.addDoc(c('visits'),{who:me.id,email:em,at:Date.now(),dev:/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'폰':'PC'}).catch(()=>{})}
+      try{window.__isOwner=!!acc.owner;const lk='puman-lv-'+em,last=+(localStorage.getItem(lk)||0);if(Date.now()-last>30*60*1000){localStorage.setItem(lk,String(Date.now()));F.addDoc(c('visits'),{who:me.id,email:em,at:Date.now(),dev:/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'폰':'PC'}).catch(()=>{})}
         if(window.__isOwner){window.__loadVisits=()=>F.getDocs(F.query(c('visits'),F.orderBy('at','desc'),F.limit(60))).then(q=>{window.__visits=q.docs.map(d=>d.data()).filter(v=>v.email!==em).slice(0,30);draw()}).catch(()=>{window.__visits=[];draw()});window.__loadVisits()}}catch(e){}
       const onErr=e=>{loadErr=e&&e.code==='permission-denied'?'권한 오류: 이 계정으로는 데이터를 읽을 수 없어요. 보안 규칙의 명단을 확인해 주세요.':'데이터를 불러오지 못했어요. ('+((e&&e.code)||'오류')+')';draw()};
       const runMig5=()=>{if(!(settingsLoaded&&decLoaded&&!S.settings.mig5&&isAdmin()&&!window.__mig5))return;window.__mig5=true;const bt=F.writeBatch(db);S.decisions.forEach(d=>{if(OLD_DEC_IDS.includes(d.id))bt.delete(F.doc(db,'decisions',d.id))});const toId=me.id==='푸만'?'미디어볼':'푸만';SEED_DEC.forEach(d=>{if(!S.decisions.some(x=>x.id===d.id)){const{id,...r}=d;bt.set(F.doc(db,'decisions',id),{...r,createdAt:Date.now(),from:me.id,to:toId})}});bt.set(F.doc(db,'settings','main'),{mig5:true},{merge:true});bt.commit().catch(e=>{window.__mig5=false;console.error(e)})};
