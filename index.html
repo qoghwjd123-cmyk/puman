@@ -426,7 +426,7 @@ table.tg td.tn{padding-left:42px}
 div.ms{height:150px!important}
 .ms-today{transform:scaleX(-1);margin-left:-12px!important;font-size:22px;bottom:32px!important}
 .ms-pt span.ms-lab,.ms-pt.rt span.ms-lab,.ms-pt.key span.ms-lab{bottom:calc(var(--hs) * .86 + 4px + var(--lv) * 40px)!important}
-@media(max-width:760px){div.ms{height:190px!important}.ms-pt.g-pre{--lv:1!important}.ms-pt.key{--lv:2!important}}
+@media(max-width:760px){div.ms{height:190px!important}.ms-pt.g-sale{--lv:1!important}.ms-pt.g-pre{--lv:1!important}.ms-pt.key{--lv:2!important}}
 
 @media(max-width:760px){
  div.ms{height:150px!important;margin-bottom:20px!important}
@@ -446,7 +446,7 @@ div.ms{height:150px!important}
 <script src="firebase-config.js" onerror="window.PUMAN_CONFIG=window.PUMAN_CONFIG||null"></script>
 <script type="module">
 // 새 버전 자동 반영: 창을 다시 볼 때와 5분마다 version.json을 확인해 바뀌었으면 새로 불러온다 (입력 중이면 미룸)
-const APP_V='202611291834';
+const APP_V='202611291836';
 (()=>{if(!/^https?:$/.test(location.protocol))return;let busy=false;
   const editing=()=>{const a=document.activeElement;return !!(document.querySelector('#popRoot .pop')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'))};
   const check=async()=>{if(busy||document.hidden)return;busy=true;try{
