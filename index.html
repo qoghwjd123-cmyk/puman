@@ -142,6 +142,7 @@ table.cl{width:100%;border-collapse:collapse;font-size:15px}
 .dadd input,.dadd select,.dlist>input{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:8px 10px;font-size:15px;min-height:42px;width:100%}
 .file{position:relative;display:flex;align-items:center;border:1px dashed var(--oak);border-radius:8px;padding:0 14px;min-height:42px;cursor:pointer;color:var(--oak);font-weight:600;font-size:14px;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.docs.closed{grid-template-columns:minmax(0,1fr)}.docs.closed .ditem{flex-direction:row;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 12px;border-bottom:1px solid var(--line);border-radius:0}.docs.closed .ditem .tag{align-self:center}.docs.closed .ditem .sub{margin-left:auto}
 .docs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:12px;margin-top:12px;align-items:start}
 .dlist{display:flex;flex-direction:column;gap:6px;padding:12px}.dlist>input{margin-bottom:6px}
 .ditem{text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
@@ -447,7 +448,7 @@ div.ms{height:150px!important}
 <script src="firebase-config.js" onerror="window.PUMAN_CONFIG=window.PUMAN_CONFIG||null"></script>
 <script type="module">
 // 새 버전 자동 반영: 창을 다시 볼 때와 5분마다 version.json을 확인해 바뀌었으면 새로 불러온다 (입력 중이면 미룸)
-const APP_V='202611291848';
+const APP_V='202611301421';
 (()=>{if(!/^https?:$/.test(location.protocol))return;let busy=false;
   const editing=()=>{const a=document.activeElement;return !!(document.querySelector('#popRoot .pop')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'))};
   const check=async()=>{if(busy||document.hidden)return;busy=true;try{
@@ -790,13 +791,13 @@ function dash(){
   app.querySelectorAll('[data-ed]').forEach(e=>e.onclick=ev=>{if(ev.target.closest('a,.pri'))return;editDec=e.dataset.ed;draw();const f=app.querySelector('.dedit input[name=title]');if(f){f.focus();f.select()}});
   app.querySelectorAll('.dedit').forEach(f=>{f.onsubmit=ev=>{ev.preventDefault();const id=f.dataset.def,fd=new FormData(f);editDec=null;api.updateDecision(id,{cat:fd.get('cat'),pri:+fd.get('pri')||0,title:String(fd.get('title')).trim()||'제목 없음',detail:String(fd.get('detail')).trim()})};
     f.querySelector('[data-cancel]').onclick=()=>{editDec=null;draw()};f.onkeydown=e=>{if(e.key==='Escape'){editDec=null;draw()}}});
-  app.querySelectorAll('[data-open]').forEach(a=>a.onclick=()=>{openDoc=a.dataset.open});
+  app.querySelectorAll('[data-open]').forEach(a=>a.onclick=()=>{openDoc=a.dataset.open;openPend=true});
   app.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>armDelete(e,()=>api.deleteDecision(e.dataset.del)));
   app.querySelectorAll('[data-undo]').forEach(e=>e.onclick=()=>api.updateDecision(e.dataset.undo,{status:'pending',confirmedAt:null,confirmedBy:''}));
   {const nt=app.querySelector('#nt'),nd=app.querySelector('#nd');if(nt&&nd){nt.addEventListener('input',()=>{if(nt.value.trim())nd.hidden=false});nt.addEventListener('focus',()=>{nd.hidden=false})}}
   const f=app.querySelector('#addf');if(f)f.onsubmit=ev=>{ev.preventDefault();const t=f.querySelector('#nt').value.trim();if(!t)return;const toId=PEOPLE().find(x=>x!==me.id)||MEMBER0();decBox=toId;api.addDecision({cat:f.querySelector('#ncat').value,pri:+f.querySelector('#npri').value||0,title:t,detail:f.querySelector('#nd').value.trim(),status:'pending',confirmedBy:'',from:me.id,to:toId})};
 }
-let doneOpen=false,showZero=false,openG=new Set(),decBox='',openDoc=null,editDec=null,editCon=null;
+let docsLast='',openPend=false,doneOpen=false,showZero=false,openG=new Set(),decBox='',openDoc=null,editDec=null,editCon=null;
 const decForm=d=>`<form class="dedit" data-def="${esc(d.id)}"><div class="r"><select name="cat" aria-label="분류">${CATS.map(c=>`<option${c===d.cat?' selected':''}>${c}</option>`).join('')}</select><input name="title" value="${esc(d.title)}" aria-label="제목" required><select name="pri" aria-label="중요도"><option value="0">중요도 없음</option>${PRI.map(([v,l])=>`<option value="${v}"${priOf(d)===v?' selected':''}>${'!'.repeat(4-v)} ${l}</option>`).join('')}</select></div><textarea name="detail" aria-label="확인할 부분" placeholder="확인해야 할 부분 (선택)">${esc(d.detail||'')}</textarea><div class="acts"><button class="btn">저장</button><button type="button" class="btn ghost" data-cancel>취소</button></div></form>`;
 const canEditDec=d=>nameOf(d.from)===me.id;
 function armDelete(btn,fn){if(btn.dataset.arm){fn();return}btn.dataset.arm=1;btn.textContent='한 번 더 누르면 삭제';btn.style.color='var(--rose)';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.arm;btn.textContent='삭제';btn.style.color=''}},3000)}
@@ -971,7 +972,7 @@ const decOpts=(list,sel)=>ORGS().map(o=>{const its=list.filter(d=>d.to===o&&(d.s
 function docs(){
   const all=(S.docs||[]).slice().sort((a,b)=>b.createdAt-a.createdAt);
   const list=all.filter(k=>!docQ||(k.title+(k.kind==='html'?String(k.body).replace(/<[^>]+>/g,' '):k.body)).toLowerCase().includes(docQ.toLowerCase()));
-  if(!openDoc||!all.find(k=>k.id===openDoc))openDoc=list[0]?.id||null;
+  if(docsLast!=='docs'&&!openPend)openDoc=null;openPend=false;docsLast='docs';if(openDoc&&!all.find(k=>k.id===openDoc))openDoc=null;
   const cur=all.find(k=>k.id===openDoc);
   const D=S.decisions.map(normD).filter(d=>d.status!=='confirmed');
   const canEd=k=>nameOf(k.from)===me.id;
@@ -985,10 +986,10 @@ function docs(){
     ${upMode==='text'?'<textarea id="kbody" placeholder="내용을 쓰거나 붙여넣어 주세요. 줄바꿈은 그대로 보여요." aria-label="내용" required></textarea>':''}</form>
    <details class="lbox"><summary>결정 항목 연결하기 <span class="sub">(선택 · 이 자료를 근거로 붙일 항목)</span></summary>${decChecks(D,[],'kl')}</details>
    <p class="sub" id="kmsg"></p></div>
-  <section class="docs">
+  <section class="docs${cur?'':' closed'}">
    <div class="card dlist"><input id="kq" placeholder="자료 검색" value="${esc(docQ)}" aria-label="자료 검색">
     ${list.length?list.map(k=>{const ln=S.decisions.find(d=>linksOf(k).includes(d.id));return `<button class="ditem${k.id===openDoc?' on':''}" data-k="${esc(k.id)}"><span class="tag">${esc(k.cat)}</span><b>${esc(k.title)}</b><span class="sub">${dt(k.createdAt)}${k.from?' · '+esc(who(k.from)):''}${ln?' · 결정: '+esc(ln.title)+(linksOf(k).length>1?' 외 '+(linksOf(k).length-1):''):''}</span></button>`}).join(''):'<p class="empty">아직 올린 자료가 없어요.</p>'}</div>
-   <article class="card dview">${cur?`<div class="dhead"><div><span class="tag">${esc(cur.cat)}</span><span class="sub">${dt(cur.createdAt)}${cur.from?' · '+esc(who(cur.from))+' 올림':''}</span></div><div class="dact">${cur.kind==='html'?'<button class="x" id="kfull">크게 보기</button>':''}${canEd(cur)&&cur.kind!=='html'?`<button class="x" id="kedit">${editing?'취소':'수정'}</button>`:''}${canEd(cur)?'<button class="x" id="kdel">삭제</button>':''}</div></div>${editing&&canEd(cur)?`<form id="kef" class="kedit"><input id="ket" value="${esc(cur.title)}" aria-label="제목" required><textarea id="keb" aria-label="내용">${esc(cur.body)}</textarea><button class="btn">저장</button></form>`:`${(()=>{const ls=linksOf(cur).map(id=>S.decisions.find(d=>d.id===id)).filter(Boolean);return (ls.length?`<p class="linked">연결된 결정 · ${ls.map(d=>`<b>${esc(d.title)}</b>`).join(' · ')}</p>`:'')+(canEd(cur)&&!editing?`<details class="lbox"><summary>결정 항목 연결하기</summary>${decChecks(S.decisions.map(normD),linksOf(cur),'kl2')}</details>`:'')})()}${cur.kind==='html'?'<iframe class="hview" id="hview" title="HTML 자료" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>':`<div class="mdv">${cur.kind==='text'?`<h1>${esc(cur.title)}</h1>`:''}${mdHtml(cur.body,cur.kind==='text')}</div>`}`}`:'<p class="empty">왼쪽에서 자료를 골라주세요.</p>'}</article>
+   ${cur?`<article class="card dview">`:''}${cur?`<div class="dhead"><div><span class="tag">${esc(cur.cat)}</span><span class="sub">${dt(cur.createdAt)}${cur.from?' · '+esc(who(cur.from))+' 올림':''}</span></div><div class="dact"><button class="x" id="kclose">닫기</button>${cur.kind==='html'?'<button class="x" id="kfull">크게 보기</button>':''}${canEd(cur)&&cur.kind!=='html'?`<button class="x" id="kedit">${editing?'취소':'수정'}</button>`:''}${canEd(cur)?'<button class="x" id="kdel">삭제</button>':''}</div></div>${editing&&canEd(cur)?`<form id="kef" class="kedit"><input id="ket" value="${esc(cur.title)}" aria-label="제목" required><textarea id="keb" aria-label="내용">${esc(cur.body)}</textarea><button class="btn">저장</button></form>`:`${(()=>{const ls=linksOf(cur).map(id=>S.decisions.find(d=>d.id===id)).filter(Boolean);return (ls.length?`<p class="linked">연결된 결정 · ${ls.map(d=>`<b>${esc(d.title)}</b>`).join(' · ')}</p>`:'')+(canEd(cur)&&!editing?`<details class="lbox"><summary>결정 항목 연결하기</summary>${decChecks(S.decisions.map(normD),linksOf(cur),'kl2')}</details>`:'')})()}${cur.kind==='html'?'<iframe class="hview" id="hview" title="HTML 자료" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>':`<div class="mdv">${cur.kind==='text'?`<h1>${esc(cur.title)}</h1>`:''}${mdHtml(cur.body,cur.kind==='text')}</div>`}`}`:''}${cur?'</article>':''}
   </section>
   ${window.__isOwner?`<details class="card vlog"><summary>접속 기록 <span class="sub">최근 30건 · 나만 보여요</span></summary>${window.__visits===undefined?'<p class="empty">불러오는 중…</p>':window.__visits.length?`<ul class="vl">${window.__visits.map(v=>{const d=new Date(v.at);return `<li><span>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</span><b>${esc(who(v.who))}</b><em>${esc(v.dev||'')}</em></li>`}).join('')}</ul>`:'<p class="empty">아직 기록이 없어요.</p>'}</details>`:''}`);
   let fileText='',fileName='';
@@ -1006,7 +1007,8 @@ function docs(){
   const ke=app.querySelector('#kedit');if(ke)ke.onclick=()=>{editing=!editing;draw()};
   const kef=app.querySelector('#kef');if(kef)kef.onsubmit=ev=>{ev.preventDefault();editing=false;api.updateDoc(cur.id,{title:kef.querySelector('#ket').value.trim()||cur.title,body:kef.querySelector('#keb').value})};
   const kq=app.querySelector('#kq');kq.oninput=()=>{docQ=kq.value;const pos=kq.selectionStart;draw();const n=app.querySelector('#kq');n.focus();n.setSelectionRange(pos,pos)};
-  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{openDoc=b.dataset.k;editing=false;lboxOpen=false;draw();if(innerWidth<900)app.querySelector('.dview').scrollIntoView({behavior:'smooth'})});
+  const kcl=app.querySelector('#kclose');if(kcl)kcl.onclick=()=>{openDoc=null;editing=false;draw()};
+  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(openDoc===b.dataset.k){openDoc=null;editing=false;draw();return}openDoc=b.dataset.k;editing=false;lboxOpen=false;draw();if(innerWidth<900)app.querySelector('.dview').scrollIntoView({behavior:'smooth'})});
   app.querySelectorAll('.kl2').forEach(c=>c.onchange=()=>{lboxOpen=true;api.updateDoc(cur.id,{links:[...app.querySelectorAll('.kl2:checked')].map(x=>x.value),link:''})});
   app.querySelectorAll('.dview .lbox').forEach(d=>{if(lboxOpen)d.open=true;d.ontoggle=()=>{lboxOpen=d.open}});
   const kd=app.querySelector('#kdel');if(kd)kd.onclick=()=>armDelete(kd,()=>{api.deleteDoc(cur.id);openDoc=null});
@@ -1060,7 +1062,7 @@ function roadmap(){
   if(window.__gate){const g=app.querySelector('#gate-'+window.__gate);window.__gate=null;if(g)setTimeout(()=>{g.scrollIntoView({block:'center'});g.classList.add('flash');setTimeout(()=>g.classList.remove('flash'),2200)},60)}
   app.querySelectorAll('[data-gate]').forEach(a=>a.onclick=e=>{e.preventDefault();const g=app.querySelector('#gate-'+a.dataset.gate);if(g){g.scrollIntoView({block:'center',behavior:'smooth'});g.classList.add('flash');setTimeout(()=>g.classList.remove('flash'),2200)}});
 }
-function route(){({'#roadmap':roadmap,'#plan':plan,'#content':content,'#docs':docs,'#member':member}[location.hash]||dash)()}
+function route(){if(location.hash!=='#docs')docsLast='';({'#roadmap':roadmap,'#plan':plan,'#content':content,'#docs':docs,'#member':member}[location.hash]||dash)()}
 document.addEventListener('click',e=>{const t=e.target;if(t instanceof HTMLInputElement&&t.type==='date'&&typeof t.showPicker==='function'){try{t.showPicker()}catch(_){}}});
 addEventListener('hashchange',()=>{document.getElementById('popRoot').innerHTML='';route()});
 (async()=>{
