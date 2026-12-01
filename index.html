@@ -438,6 +438,36 @@ div.ms{height:150px!important}
  .ms-today{font-size:17px!important;margin-left:-9px!important}
  .ms-tick em{font-size:10px}
 }
+
+/* 간트 — 둥근 막대 스타일 */
+.gwrap{border-color:#E8E4DD;border-radius:14px}
+.g th,.g td{border-bottom:1px solid #F0EDE8;border-right:1px solid #F3F1EC}
+.g thead th{background:#fff!important;color:var(--mute)!important;font-weight:500;border-bottom:1px solid #E8E4DD}
+.g thead tr:first-child th{color:var(--ink)!important;font-weight:600;font-size:12px}
+.g thead .nm{color:var(--mute)!important}
+.g td.c{position:relative;height:34px}
+.g td.c.on .gb{position:absolute;left:0;right:-1px;top:7px;bottom:7px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--gb) 32%,#fff);color:var(--ink);font-size:10.5px;font-weight:600}
+.g td.c.on.rs .gb{left:3px;border-radius:10px 0 0 10px}
+.g td.c.on.re .gb{right:3px;border-radius:0 10px 10px 0}
+.g td.c.on.rs.re .gb{border-radius:10px}
+.g td.c.ed:hover{box-shadow:none}.g td.c.ed:hover::after{content:'';position:absolute;inset:7px 3px;border:1.5px solid var(--gb,var(--rose));border-radius:10px;pointer-events:none}
+.g td.c.ed:not(.on):hover::after{border-color:#CFC9C0;border-style:dashed}
+.g td.now{background:transparent}.g td.c.now::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:1.5px;margin-left:-.75px;background:var(--rose);z-index:2;pointer-events:none}
+.g tr.sec td,.g tr.sec.gap td{border-top:1px solid #DCD7CF!important}
+.g .ms{border-left:1px solid #DCD7CF}
+.g .grp td{background:#FAF9F7}.g .grp .nm{background:#FAF9F7}
+.g td.c.pp{outline-offset:-6px;border-radius:0}
+
+.gfil{display:inline-flex;gap:2px;background:#F3F1EC;border-radius:999px;padding:3px;flex-wrap:wrap}
+.gfil button{border:0;background:transparent;border-radius:999px;padding:6px 14px;font-size:13px;color:var(--mute);cursor:pointer;min-height:32px}
+.gfil button.on{background:#fff;color:var(--tan);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0/.08)}
+.gfil button:hover:not(.on){color:var(--ink)}
+.gbar{flex-wrap:wrap}
+@media(max-width:700px){.gfil{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.gfil button{white-space:nowrap;padding:6px 12px}.gbar .sub{width:100%}}
+
+.seg.gz{display:inline-flex;gap:2px;background:#F3F1EC;border-radius:999px;padding:3px;border:0}
+.seg.gz button{border:0!important;background:transparent!important;border-radius:999px!important;color:var(--mute)!important;min-height:32px;padding:6px 14px;font-weight:500}
+.seg.gz button.on{background:var(--ink)!important;color:#fff!important;font-weight:600}
 </style>
 </head>
 <body>
@@ -448,7 +478,7 @@ div.ms{height:150px!important}
 <script src="firebase-config.js" onerror="window.PUMAN_CONFIG=window.PUMAN_CONFIG||null"></script>
 <script type="module">
 // 새 버전 자동 반영: 창을 다시 볼 때와 5분마다 version.json을 확인해 바뀌었으면 새로 불러온다 (입력 중이면 미룸)
-const APP_V='202611301421';
+const APP_V='202612011128';
 (()=>{if(!/^https?:$/.test(location.protocol))return;let busy=false;
   const editing=()=>{const a=document.activeElement;return !!(document.querySelector('#popRoot .pop')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'))};
   const check=async()=>{if(busy||document.hidden)return;busy=true;try{
@@ -803,6 +833,7 @@ const canEditDec=d=>nameOf(d.from)===me.id;
 function armDelete(btn,fn){if(btn.dataset.arm){fn();return}btn.dataset.arm=1;btn.textContent='한 번 더 누르면 삭제';btn.style.color='var(--rose)';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.arm;btn.textContent='삭제';btn.style.color=''}},3000)}
 
 // ---------- 기획·예산 ----------
+let gf=new Set();const gfOn=g=>!gf.size||gf.has(g);
 let gz=(()=>{try{return localStorage.getItem('puman-gz')||'w'}catch(e){return'w'}})(),gzJump=null;
 let pmSel=null;
 function plan(){
@@ -812,15 +843,17 @@ function plan(){
   const head1=MONTHS.map(([m,a,b])=>`<th colspan="${b-a+1}" class="ms">${m}</th>`).join('');
   const head2=Array.from({length:NW},(_,i)=>`<th class="${msSet.has(i)?'ms':''}">${i-MONTHS.find(m=>i>=m[1]&&i<=m[2])[1]+1}주<br>${md(wd(i))}</th>`).join('');
   let rows='';
+  let costHd=false;
   GROUPS.forEach(g=>{
-    const ts=S.tasks.filter(t=>t.g===g);if(!ts.length)return;
-    rows+=sec(g,NW)+(g==='핵심'?'':`<tr class="grp"><td class="nm">${g}</td><td colspan="${NW}"></td><td class="tot">${groupSum(g)?fmt(groupSum(g)):''}</td></tr>`);
+    const ts=S.tasks.filter(t=>t.g===g);if(!ts.length||!gfOn(g))return;
+    rows+=(g==='핵심'?sec(g,NW):(!costHd&&(!gf.size||gf.has('핵심'))?(costHd=true,sec('기반',NW)):''))+(g==='핵심'?'':`<tr class="grp"><td class="nm">${g}</td><td colspan="${NW}"></td><td class="tot">${groupSum(g)?fmt(groupSum(g)):''}</td></tr>`);
     ts.forEach(t=>{
       rows+=`<tr><td class="nm" title="${esc(t.note||t.name)}">${esc(t.name)}</td>`+Array.from({length:NW},(_,i)=>{
         const v=(t.cells||{})[i],on=v!==undefined,pr=(t.prop||{})[i];
-        const cls=['c',msSet.has(i)?'ms':'',isAdmin()?'ed':'',!on&&!pr&&i===w0?'now':'',pr?'pp'+(pr.by===me.id?' mine':' theirs'):''].join(' ');
+        const cls=['c',msSet.has(i)?'ms':'',isAdmin()?'ed':'',i===w0?'now':'',pr?'pp'+(pr.by===me.id?' mine':' theirs'):''].join(' ');
         if(pr){const del=pr.v===null;return `<td class="${cls}${del?' pdel':''}" data-t="${esc(t.id)}" data-w="${i}" style="--gc:${GC[t.g]};${on&&!del?'background:'+GC[t.g]+'55;':''}" title="${esc(who(pr.by))} 제안">${del?(on&&t.cost&&+v>0?fmt(v):''):(t.cost&&+pr.v>0?fmt(pr.v):'')}</td>`}
-        return `<td class="${cls}" data-t="${esc(t.id)}" data-w="${i}" style="${on?'background:'+GC[t.g]+';color:'+GT[t.g]:''}">${on&&t.cost&&+v>0?fmt(v):''}</td>`}).join('')+
+        if(on){const C=t.cells||{},pv=C[i-1]!==undefined&&!(t.prop||{})[i-1],nx=C[i+1]!==undefined&&!(t.prop||{})[i+1];return `<td class="${cls} on${pv?'':' rs'}${nx?'':' re'}" data-t="${esc(t.id)}" data-w="${i}" style="--gb:${GC[t.g]}"><span class="gb">${t.cost&&+v>0?fmt(v):''}</span></td>`}
+        return `<td class="${cls}" data-t="${esc(t.id)}" data-w="${i}"></td>`}).join('')+
         `<td class="tot">${t.cost?(rowSum(t)?fmt(rowSum(t)):'–'):''}</td></tr>`;
     });
   });
@@ -837,9 +870,9 @@ function plan(){
 </section>
   <div class="card"><div class="head"><h2>홍보 일정과 주별 금액</h2><p class="sub">${isAdmin()?'칸을 눌러 일정을 넣고 금액(만원)을 적어요. 0이면 일정만 표시돼요.':'금액 단위는 만원이에요.'}</p></div>
    ${(()=>{const L=[];S.tasks.forEach(t=>Object.entries(t.prop||{}).forEach(([w,o])=>L.push({t,w:+w,o})));const mine=L.filter(x=>x.o.by!==me.id),sent=L.filter(x=>x.o.by===me.id);if(!L.length)return '';const it=x=>`<li><span>${esc(x.t.name)} · ${md(wd(x.w))} 주</span><em>${x.o.v===null?'일정 빼기':x.t.cost?(+x.o.v>0?fmt(x.o.v)+'만원':'일정만'):'일정'}</em>${x.o.by!==me.id?`<button class="x" data-pa="${esc(x.t.id)}|${x.w}">수락</button><button class="x" data-pr="${esc(x.t.id)}|${x.w}">거절</button>`:''}</li>`;return `<div class="pbox">${mine.length?`<div><h4>확인할 제안 <b>${mine.length}</b></h4><ul>${mine.map(it).join('')}</ul>${mine.length>1?'<button class="btn" id="paall">모두 수락</button>':''}</div>`:''}${sent.length?`<div><h4>내 제안 · 상대 확인 대기 <b>${sent.length}</b></h4><ul>${sent.map(it).join('')}</ul></div>`:''}</div>`})()}
-   <div class="gbar"><div class="seg gz" role="tablist" aria-label="보기 단위"><button data-gz="w" class="${gz==='w'?'on':''}">주</button><button data-gz="m" class="${gz==='m'?'on':''}">월</button></div><span class="sub">${gz==='m'?'월 칸을 누르면 그 달의 주 보기로 이동해요.':'칸이 많으면 옆으로 넘겨 보세요.'}</span></div>
-   ${gz==='m'?mview():`<div class="gwrap"><table class="g"><thead><tr><th class="nm" rowspan="2">업무</th>${head1}<th class="tot" rowspan="2">합계</th></tr><tr>${head2}</tr></thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`}
-   <div class="legend">${GROUPS.map(g=>`<span><i class="dot" style="background:${GC[g]}"></i>${g}</span>`).join('')}<span>· 분홍 세로줄: 이번 주</span></div>
+   <div class="gbar"><div class="seg gz" role="tablist" aria-label="보기 단위"><button data-gz="w" class="${gz==='w'?'on':''}">주</button><button data-gz="m" class="${gz==='m'?'on':''}">월</button></div><div class="gfil" role="tablist" aria-label="구분 필터">${['전체',...GROUPS].map(g=>`<button data-gf="${g}" class="${(g==='전체'?!gf.size:gf.has(g))?'on':''}" aria-pressed="${g==='전체'?!gf.size:gf.has(g)}">${g==='핵심'?'주요 일정':g}</button>`).join('')}</div><span class="sub">${gz==='m'?'월 칸을 누르면 그 달의 주 보기로 이동해요.':'칸이 많으면 옆으로 넘겨 보세요.'}</span></div>
+   ${gz==='m'?mview():`<div class="gwrap"><table class="g"><thead><tr><th class="nm" rowspan="2">업무</th>${head1}<th class="tot" rowspan="2">합계</th></tr><tr>${head2}</tr></thead><tbody>${rows}</tbody>${!gf.size?`<tfoot>${foot}</tfoot>`:''}</table></div>`}
+   <div class="legend"><span><i style="display:inline-block;width:1.5px;height:12px;background:var(--rose);vertical-align:-2px;margin-right:6px"></i>세로줄: 이번 주</span></div>
   </div>
   <section class="row3">
    <div class="card"><div class="head"><h2>구분별 금액</h2></div>${tot?GROUPS.slice(1).map(g=>`<div class="hb"><span>${g}</span><div class="bar"><i style="width:${groupSum(g)/gmax*100}%;background:${gcol[g]}"></i></div><b>${fmt(groupSum(g))}만 · ${Math.round(groupSum(g)/tot*100)}%</b></div>`).join(''):`<p class="empty">간트에 금액을 넣으면 구분별 막대가 그려져요.</p>`}</div>
@@ -856,6 +889,7 @@ function plan(){
   app.querySelectorAll('tr.gh[data-g]').forEach(r=>{const tg=()=>{const g=r.dataset.g;openG.has(g)?openG.delete(g):openG.add(g);draw()};r.onclick=tg;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}}});
   ['scenMin','scenAgg'].forEach(k=>{const e=app.querySelector('#'+k);if(e)e.onchange=()=>api.setSettings({[k]:e.value.replace(/[^\d.]/g,'')})});
   app.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{pmSel=Math.min(MONTHS.length-1,Math.max(0,pmI+ +b.dataset.pm));draw()});
+  app.querySelectorAll('[data-gf]').forEach(e=>e.onclick=()=>{const g=e.dataset.gf;if(g==='전체')gf.clear();else{gf.has(g)?gf.delete(g):gf.add(g);if(gf.size===GROUPS.length)gf.clear()}draw()});
   app.querySelectorAll('[data-gz]').forEach(e=>e.onclick=()=>{gz=e.dataset.gz;try{localStorage.setItem('puman-gz',gz)}catch(x){};draw()});
   app.querySelectorAll('[data-mj]').forEach(e=>e.onclick=()=>{gzJump=+e.dataset.mj;gz='w';try{localStorage.setItem('puman-gz',gz)}catch(x){};draw()});
   const ng=app.querySelector('.gwrap');
@@ -871,11 +905,11 @@ function mview(){
   const mSum=(t,m)=>{let s=0,on=false;for(let i=m[1];i<=m[2];i++){const v=(t.cells||{})[i];if(v!==undefined){on=true;s+=+v||0}}return{on,s}};
   const cm=MONTHS.findIndex(m=>curWeek()>=m[1]&&curWeek()<=m[2]);
   let rows='';
-  GROUPS.forEach(g=>{const ts=S.tasks.filter(t=>t.g===g);if(!ts.length)return;
-    rows+=sec(g,MONTHS.length)+(g==='핵심'?'':`<tr class="grp"><td class="nm">${g}</td><td colspan="${MONTHS.length}"></td><td class="tot">${groupSum(g)?fmt(groupSum(g)):''}</td></tr>`);
+  GROUPS.forEach(g=>{const ts=S.tasks.filter(t=>t.g===g);if(!ts.length||!gfOn(g))return;
+    rows+=(!gf.size||g==='핵심'?sec(g,MONTHS.length):'')+(g==='핵심'?'':`<tr class="grp"><td class="nm">${g}</td><td colspan="${MONTHS.length}"></td><td class="tot">${groupSum(g)?fmt(groupSum(g)):''}</td></tr>`);
     ts.forEach(t=>{rows+=`<tr><td class="nm" title="${esc(t.note||t.name)}">${esc(t.name)}</td>`+MONTHS.map((m,j)=>{const x=mSum(t,m);return `<td class="mc${j===cm&&!x.on?' now':''}" data-mj="${j}" style="${x.on?'background:'+GC[t.g]+';color:'+GT[t.g]:''}">${x.on&&t.cost&&x.s>0?fmt(x.s):''}</td>`}).join('')+`<td class="tot">${t.cost?(rowSum(t)?fmt(rowSum(t)):'–'):''}</td></tr>`})});
   const tot=total();
-  return `<div class="gwrap"><table class="g gm"><thead><tr><th class="nm" rowspan="2">업무</th>${yrs.map(y=>`<th colspan="${y.n}" class="yr"><span class="yl">20</span>${String(y.y).slice(2)}</th>`).join('')}<th class="tot" rowspan="2">합계</th></tr><tr>${MONTHS.map((m,j)=>`<th data-mj="${j}" class="mh">${parseInt(m[0])}<span class="w">월</span></th>`).join('')}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="nm">월별 합계 (만원)</td>${MONTHS.map(m=>`<td>${monthSum(m)?fmt(monthSum(m)):'–'}</td>`).join('')}<td class="tot">${tot?fmt(tot):'–'}</td></tr></tfoot></table></div>`;
+  return `<div class="gwrap"><table class="g gm"><thead><tr><th class="nm" rowspan="2">업무</th>${yrs.map(y=>`<th colspan="${y.n}" class="yr"><span class="yl">20</span>${String(y.y).slice(2)}</th>`).join('')}<th class="tot" rowspan="2">합계</th></tr><tr>${MONTHS.map((m,j)=>`<th data-mj="${j}" class="mh">${parseInt(m[0])}<span class="w">월</span></th>`).join('')}</tr></thead><tbody>${rows}</tbody>${!gf.size?`<tfoot><tr><td class="nm">월별 합계 (만원)</td>${MONTHS.map(m=>`<td>${monthSum(m)?fmt(monthSum(m)):'–'}</td>`).join('')}<td class="tot">${tot?fmt(tot):'–'}</td></tr></tfoot>`:''}</table></div>`;
 }
 function cellEdit(td){
   const t=S.tasks.find(x=>x.id===td.dataset.t),w=+td.dataset.w,v=(t.cells||{})[w],pr=(t.prop||{})[w];
