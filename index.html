@@ -468,6 +468,16 @@ div.ms{height:150px!important}
 .seg.gz{display:inline-flex;gap:2px;background:#F3F1EC;border-radius:999px;padding:3px;border:0}
 .seg.gz button{border:0!important;background:transparent!important;border-radius:999px!important;color:var(--mute)!important;min-height:32px;padding:6px 14px;font-weight:500}
 .seg.gz button.on{background:var(--ink)!important;color:#fff!important;font-weight:600}
+
+.g td.mc{position:relative;height:34px}
+.g td.mc.on .gb{position:absolute;left:0;right:-1px;top:7px;bottom:7px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--gb) 32%,#fff);color:var(--ink);font-size:11.5px;font-weight:600}
+.g td.mc.on.rs .gb{left:4px;border-radius:10px 0 0 10px}
+.g td.mc.on.re .gb{right:4px;border-radius:0 10px 10px 0}
+.g td.mc.on.rs.re .gb{border-radius:10px}
+.g.gm td.mc:hover{box-shadow:none;background:#FAF9F7}
+.g td.mc.now::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:1.5px;margin-left:-.75px;background:var(--rose);z-index:2;pointer-events:none}
+.g td.mc.now{background:transparent}
+@media(max-width:700px){.g.gm td.mc .gb{font-size:0}.g td.mc.on.rs .gb{left:2px}.g td.mc.on.re .gb{right:2px}}
 </style>
 </head>
 <body>
@@ -478,7 +488,7 @@ div.ms{height:150px!important}
 <script src="firebase-config.js" onerror="window.PUMAN_CONFIG=window.PUMAN_CONFIG||null"></script>
 <script type="module">
 // 새 버전 자동 반영: 창을 다시 볼 때와 5분마다 version.json을 확인해 바뀌었으면 새로 불러온다 (입력 중이면 미룸)
-const APP_V='202612011128';
+const APP_V='202612011131';
 (()=>{if(!/^https?:$/.test(location.protocol))return;let busy=false;
   const editing=()=>{const a=document.activeElement;return !!(document.querySelector('#popRoot .pop')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'))};
   const check=async()=>{if(busy||document.hidden)return;busy=true;try{
@@ -907,7 +917,7 @@ function mview(){
   let rows='';
   GROUPS.forEach(g=>{const ts=S.tasks.filter(t=>t.g===g);if(!ts.length||!gfOn(g))return;
     rows+=(!gf.size||g==='핵심'?sec(g,MONTHS.length):'')+(g==='핵심'?'':`<tr class="grp"><td class="nm">${g}</td><td colspan="${MONTHS.length}"></td><td class="tot">${groupSum(g)?fmt(groupSum(g)):''}</td></tr>`);
-    ts.forEach(t=>{rows+=`<tr><td class="nm" title="${esc(t.note||t.name)}">${esc(t.name)}</td>`+MONTHS.map((m,j)=>{const x=mSum(t,m);return `<td class="mc${j===cm&&!x.on?' now':''}" data-mj="${j}" style="${x.on?'background:'+GC[t.g]+';color:'+GT[t.g]:''}">${x.on&&t.cost&&x.s>0?fmt(x.s):''}</td>`}).join('')+`<td class="tot">${t.cost?(rowSum(t)?fmt(rowSum(t)):'–'):''}</td></tr>`})});
+    ts.forEach(t=>{rows+=`<tr><td class="nm" title="${esc(t.note||t.name)}">${esc(t.name)}</td>`+MONTHS.map((m,j)=>{const x=mSum(t,m),pv=j>0&&mSum(t,MONTHS[j-1]).on,nx=j<MONTHS.length-1&&mSum(t,MONTHS[j+1]).on;return x.on?`<td class="mc on${pv?'':' rs'}${nx?'':' re'}${j===cm?' now':''}" data-mj="${j}" style="--gb:${GC[t.g]}"><span class="gb">${t.cost&&x.s>0?fmt(x.s):''}</span></td>`:`<td class="mc${j===cm?' now':''}" data-mj="${j}"></td>`}).join('')+`<td class="tot">${t.cost?(rowSum(t)?fmt(rowSum(t)):'–'):''}</td></tr>`})});
   const tot=total();
   return `<div class="gwrap"><table class="g gm"><thead><tr><th class="nm" rowspan="2">업무</th>${yrs.map(y=>`<th colspan="${y.n}" class="yr"><span class="yl">20</span>${String(y.y).slice(2)}</th>`).join('')}<th class="tot" rowspan="2">합계</th></tr><tr>${MONTHS.map((m,j)=>`<th data-mj="${j}" class="mh">${parseInt(m[0])}<span class="w">월</span></th>`).join('')}</tr></thead><tbody>${rows}</tbody>${!gf.size?`<tfoot><tr><td class="nm">월별 합계 (만원)</td>${MONTHS.map(m=>`<td>${monthSum(m)?fmt(monthSum(m)):'–'}</td>`).join('')}<td class="tot">${tot?fmt(tot):'–'}</td></tr></tfoot>`:''}</table></div>`;
 }
